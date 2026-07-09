@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { NoticeContext } from '../NoticeContext/NoticeContext';
 import { SubmitAuthenticationResult } from './actions';
 
+type SuccessfulAuthenticationResult = Extract<SubmitAuthenticationResult, { success: true }>;
+
 export async function handleAuthenticationResult(result: SubmitAuthenticationResult, notice: NoticeContext, returnTo?: string) {
   const supportsPublicKeyCredential = 'PublicKeyCredential' in window;
 
@@ -22,6 +24,15 @@ export async function handleAuthenticationResult(result: SubmitAuthenticationRes
     }
   }
 
+  await handleSuccessfulAuthentication(result);
+
+  redirect(returnTo || '/profile');
+}
+
+/** Notifies the browser about a successful authentication, without navigating. */
+export async function handleSuccessfulAuthentication(result: SuccessfulAuthenticationResult) {
+  const supportsPublicKeyCredential = 'PublicKeyCredential' in window;
+
   if(supportsPublicKeyCredential && 'signalAllAcceptedCredentials' in PublicKeyCredential) {
     console.log('PublicKeyCredential.signalAllAcceptedCredentials', result.acceptedCredentials);
     await PublicKeyCredential.signalAllAcceptedCredentials(result.acceptedCredentials);
@@ -33,6 +44,4 @@ export async function handleAuthenticationResult(result: SubmitAuthenticationRes
   }
 
   navigator.login?.setStatus('logged-in');
-
-  redirect(returnTo || '/profile');
 }
