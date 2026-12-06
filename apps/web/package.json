@@ -26,7 +26,7 @@
     "aaguids": "0.0.75",
     "client-only": "0.0.1",
     "hast-util-to-jsx-runtime": "2.3.7",
-    "jose": "6.2.19",
+    "jose": "6.3.0",
     "next": "16.4.6",
     "nodemailer": "10.6.3",
     "react": "19.3.1",
