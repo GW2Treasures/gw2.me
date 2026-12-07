@@ -40,7 +40,7 @@
     "webpack-cli": "7.3.1"
   },
   "dependencies": {
-    "@fontsource/bitter": "5.3.0",
+    "@fontsource/bitter": "5.3.1",
     "@gw2me/client": "workspace:*",
     "@gw2treasures/icons": "0.1.4",
     "@gw2treasures/ui": "0.5.1",

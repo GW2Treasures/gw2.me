@@ -256,8 +256,8 @@ importers:
   apps/extension:
     dependencies:
       '@fontsource/bitter':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@gw2me/client':
         specifier: workspace:*
         version: link:../../packages/client
@@ -904,8 +904,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/bitter@5.3.0':
-    resolution: {integrity: sha512-RYfrDnaja7v6FO8AwknA5aw/BuVgLBJvwLIShkS42XUIxMbvi/yp47Ax/Xnn9OTVIGFiTXCbVsH0O9HhTTDtqA==}
+  '@fontsource/bitter@5.3.1':
+    resolution: {integrity: sha512-1W3jWjjZ/fELGhwpdgWOfjqe58svSqs+H8uLsXplknoYbJgEsixlgLgQ0d7kcBnBJtZhEYKoiuzboTs4tcMn8w==}
 
   '@gw2api/fetch@0.5.0':
     resolution: {integrity: sha512-w8ahW2eaJrkEK4hO/mmIUZoXaOeHh7HrKnRqM2ykOHv3dRyCxm0iEIGGiDPJaJLWvG0zqaqNOZ3G4GZerrdozg==}
@@ -5111,7 +5111,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/bitter@5.3.0': {}
+  '@fontsource/bitter@5.3.1': {}
 
   '@gw2api/fetch@0.5.0(@gw2api/types@0.0.43)':
     dependencies:
