@@ -19,7 +19,7 @@
     "@gw2treasures/helper": "0.0.6",
     "@gw2treasures/icons": "0.1.4",
     "@gw2treasures/ui": "0.5.1",
-    "@react-email/render": "2.3.1",
+    "@react-email/render": "2.3.2",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
     "@wooorm/starry-night": "3.12.0",
