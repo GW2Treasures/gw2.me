@@ -56,11 +56,16 @@ export async function getRegistrationOptions(params: RegistrationParams): Promis
   return { options, challenge: await createChallengeJwt(options) };
 }
 
-export async function getAuthenticationOptions(): Promise<{ options: PublicKeyCredentialRequestOptionsJSON, challenge: string }> {
+export interface AuthenticationOptionsParams {
+  /** Allow passkeys of any user, even if a user is remembered. Required for immediate mode, which does not support `allowCredentials`. */
+  ignoreRememberedUser?: boolean,
+}
+
+export async function getAuthenticationOptions({ ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<{ options: PublicKeyCredentialRequestOptionsJSON, challenge: string }> {
   const { rpID } = await getRelyingParty();
 
   // if we know which user is trying to authenticate, we can limit the allowed credentials to their passkeys
-  const rememberedUser = await getPreviousUser();
+  const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
   const passkeys = rememberedUser
     ? await db.passkey.findMany({
         where: { userId: rememberedUser.id },
@@ -184,9 +189,9 @@ export type SubmitAuthenticationResult =
   | { success: false, reason: 'unknown-credential', unknownCredential: UnknownCredentialOptions }
   | { success: false, reason: 'verification-failed' };
 
-export async function submitAuthentication(challengeJwt: string, authentication: AuthenticationResponseJSON): Promise<SubmitAuthenticationResult> {
+export async function submitAuthentication(challengeJwt: string, authentication: AuthenticationResponseJSON, { ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<SubmitAuthenticationResult> {
   const { rpID, origin } = await getRelyingParty();
-  const rememberedUser = await getPreviousUser();
+  const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
 
   // get the used passkey from db
   const passkey = await db.passkey.findUnique({
