@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { getFormDataString } from '@/lib/form-data';
+import { loginStateCookie } from '@/lib/cookie';
 
 export interface LoginOptions {
   returnTo?: string,
@@ -50,12 +51,9 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   // generate state
   const state = randomBytes(16).toString('base64url');
 
-  // set return cookie
-  // TODO: we could also save this in the db instead of as a cookie
+  // bind the state to this browser (prevents login CSRF) and remember where to return to after login
   // TODO: update returnTo to only handle trusted urls (encode it? JWT?)
-  if(options.returnTo) {
-    (await cookies()).set(`${state}.return`, options.returnTo, { maxAge: 300 });
-  }
+  (await cookies()).set(loginStateCookie(state, options.returnTo));
 
   // generate PKCE verifier and challenge
   const pkce = providerConfig.supportsPKCE ? generatePKCEParameters() : undefined;

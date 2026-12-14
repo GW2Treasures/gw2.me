@@ -1,4 +1,4 @@
-import { LoginErrorCookieName, authCookie, loginErrorCookie, userCookie } from '@/lib/cookie';
+import { LoginErrorCookieName, authCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
@@ -34,13 +34,22 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     redirect('/login');
   }
 
-  // handle return url
-  let returnUrl: string | undefined;
-  if(cookieStore.has(`${state}.return`)) {
-    returnUrl = cookieStore.get(`${state}.return`)?.value;
+  // make sure the login was started in this browser (prevents login CSRF)
+  const loginStateCookieValue = cookieStore.get(loginStateCookieName(state))?.value;
+  const loginState = parseLoginStateCookie(loginStateCookieValue);
 
-    cookieStore.delete(`${state}.return`);
+  if(loginStateCookieValue !== undefined) {
+    cookieStore.delete({ name: loginStateCookieName(state), path: '/', secure: true });
   }
+
+  if(!loginState) {
+    console.error('Login state cookie missing or invalid');
+    cookieStore.set(await loginErrorCookie(LoginError.Unknown));
+    redirect('/login');
+  }
+
+  // handle return url
+  let returnUrl = loginState.returnTo;
 
   let requestType: UserProviderRequestType | undefined;
 
