@@ -1,5 +1,6 @@
 import { UserProviderType } from '@gw2me/database';
 import { ProviderConfig, getJsonIfOk } from './providers';
+import { getSteamReturnTo, STEAM_OPENID_ENDPOINT, verifySteamAssertion } from './steam-openid';
 
 export function steam(): ProviderConfig | undefined {
   const apiKey = process.env.STEAM_API_KEY;
@@ -15,8 +16,7 @@ export function steam(): ProviderConfig | undefined {
     supportsPKCE: false,
 
     getAuthUrl({ redirect_uri, state }) {
-      const return_to = new URL(redirect_uri);
-      return_to.searchParams.append('state', state);
+      const return_to = new URL(getSteamReturnTo(redirect_uri, state));
 
       // build search params url
       const searchParams = new URLSearchParams({
@@ -29,25 +29,24 @@ export function steam(): ProviderConfig | undefined {
       });
 
       // redirect to steam
-      return `https://steamcommunity.com/openid/login?${searchParams.toString()}`;
+      return `${STEAM_OPENID_ENDPOINT}?${searchParams.toString()}`;
     },
 
-    async getUser({ searchParams }) {
-      // verify response
+    async getUser({ searchParams, authRequest }) {
+      // make sure the assertion was issued by steam for this login request before verifying the signature
+      const steamId = verifySteamAssertion(searchParams, authRequest);
+
+      // verify the signature of the response with steam
       const verifySearchParams = new URLSearchParams(searchParams as Record<string, string>);
       verifySearchParams.delete('state');
       verifySearchParams.set('openid.mode', 'check_authentication');
 
-      console.log(verifySearchParams);
-      const verifyResponse = await fetch(`https://steamcommunity.com/openid/login?${verifySearchParams.toString()}`).then((r) => r.text());
+      const verifyResponse = await fetch(`${STEAM_OPENID_ENDPOINT}?${verifySearchParams.toString()}`).then((r) => r.text());
 
       if(verifyResponse !== 'ns:http://specs.openid.net/auth/2.0\nis_valid:true\n') {
         console.log(JSON.stringify(verifyResponse));
         throw new Error('Invalid openid authorization');
       }
-
-      const claimed_id = searchParams['openid.claimed_id'];
-      const steamId = claimed_id?.match(/^https?:\/\/steamcommunity\.com\/openid\/id\/(\d+)$/)?.[1];
 
       const data = await fetch(`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${apiKey}&steamids=${steamId}`).then(getJsonIfOk) as { response: { players: [{ steamid: string, personaname: string }] }};
       const profile = data.response.players[0];
