@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { isString } from '@gw2treasures/helper/is';
 import { generateCode } from '@/lib/token';
-import { Authorization, AuthorizationRequestState, AuthorizationRequestType, AuthorizationType } from '@gw2me/database';
+import { Authorization, AuthorizationRequestState, AuthorizationRequestType, AuthorizationType, SharedAccountState } from '@gw2me/database';
 import { redirect } from 'next/navigation';
 import { hasGW2Scopes } from '@/lib/scope';
 import { Scope } from '@gw2me/client';
@@ -108,6 +108,38 @@ export async function authorizeInternal(
   // verify email was selected
   if(scopes.includes(Scope.Email) && !emailId) {
     return { error: 'Email has to be selected' };
+  }
+
+  // deduplicate ids so they can be compared to the number of matching rows
+  accountIds = Array.from(new Set(accountIds));
+  sharedAccountIds = Array.from(new Set(sharedAccountIds));
+
+  // the app requested to only receive verified accounts
+  const verifiedAccountsOnly = scopes.includes(Scope.Accounts_Verified) && authorizationRequest.data.verified_accounts_only === 'true';
+
+  if(verifiedAccountsOnly && sharedAccountIds.length > 0) {
+    return { error: 'Only verified accounts can be selected.' };
+  }
+
+  // verify that all selected accounts, shared accounts and the email belong to the current user
+  const [ownedAccounts, activeSharedAccounts, ownedEmails] = await Promise.all([
+    accountIds.length > 0
+      ? db.account.count({ where: { id: { in: accountIds }, userId: session.userId, ...(verifiedAccountsOnly ? { verified: true } : {}) }})
+      : 0,
+    sharedAccountIds.length > 0
+      ? db.sharedAccount.count({ where: { id: { in: sharedAccountIds }, userId: session.userId, state: SharedAccountState.Active }})
+      : 0,
+    emailId
+      ? db.userEmail.count({ where: { id: emailId, userId: session.userId }})
+      : 0,
+  ]);
+
+  if(ownedAccounts !== accountIds.length || activeSharedAccounts !== sharedAccountIds.length) {
+    return { error: verifiedAccountsOnly ? 'Only verified accounts can be selected.' : 'Invalid account selected.' };
+  }
+
+  if(emailId && ownedEmails !== 1) {
+    return { error: 'Invalid email selected.' };
   }
 
 
