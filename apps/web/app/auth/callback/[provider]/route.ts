@@ -1,4 +1,4 @@
-import { LoginErrorCookieName, authCookie, loginErrorCookie, userCookie } from '@/lib/cookie';
+import { LoginErrorCookieName, authCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
@@ -34,13 +34,24 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     redirect('/login');
   }
 
-  // handle return url
-  let returnUrl: string | undefined;
-  if(cookieStore.has(`${state}.return`)) {
-    returnUrl = cookieStore.get(`${state}.return`)?.value;
+  // make sure the login was started in this browser (prevents login CSRF)
+  const loginStateCookieValue = cookieStore.get(loginStateCookieName(state))?.value;
+  const loginState = parseLoginStateCookie(loginStateCookieValue);
 
-    cookieStore.delete(`${state}.return`);
+  if(loginStateCookieValue !== undefined) {
+    cookieStore.delete({ name: loginStateCookieName(state), path: '/', secure: true });
   }
+
+  if(!loginState) {
+    console.error('Login state cookie missing or invalid');
+    cookieStore.set(await loginErrorCookie(LoginError.Expired));
+
+    // logged in users can only have been adding a provider, so send them back to the providers page
+    redirect(await getSession() ? '/providers' : '/login');
+  }
+
+  // handle return url
+  let returnUrl = loginState.returnTo;
 
   let requestType: UserProviderRequestType | undefined;
 
@@ -153,15 +164,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
         : '/profile';
     }
 
-    // handle existing session
+    // replace the existing session with a new one, so a session id is never reused across logins
     if(existingSession) {
-      if(existingSession.id === userId) {
-        // the existing session was for the same user and we can reuse it
-        redirect(returnUrl);
-      } else {
-        // just logged in with a different user - lets delete the old session
-        await db.userSession.delete({ where: { id: existingSession.id }});
-      }
+      await db.userSession.delete({ where: { id: existingSession.id }});
     }
 
     // parse user-agent to set session name

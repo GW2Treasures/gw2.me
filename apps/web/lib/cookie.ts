@@ -56,3 +56,48 @@ export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie>
     maxAge: 60
   };
 }
+
+const LoginStateCookiePrefix = '__Host-gw2me-login-';
+
+export function loginStateCookieName(state: string): string {
+  return `${LoginStateCookiePrefix}${state}`;
+}
+
+/**
+ * Binds an upstream provider login request (identified by its `state`) to the browser that started it.
+ * The callback only accepts a `state` if this cookie is present, which prevents login CSRF.
+ * The `__Host-` prefix makes sure the cookie can't be set from other subdomains.
+ */
+export function loginStateCookie(state: string, returnTo: string | undefined): ResponseCookie {
+  return {
+    name: loginStateCookieName(state),
+    value: JSON.stringify({ returnTo }),
+
+    // SameSite=lax is required so the cookie is sent on the top-level redirect back from the provider
+    sameSite: 'lax',
+    httpOnly: true,
+    priority: 'high',
+    path: '/',
+    secure: true,
+    maxAge: 600,
+  };
+}
+
+export function parseLoginStateCookie(value: string | undefined): { returnTo?: string } | undefined {
+  if(!value) {
+    return undefined;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if(typeof parsed !== 'object' || parsed === null) {
+      return undefined;
+    }
+
+    const returnTo = 'returnTo' in parsed && typeof parsed.returnTo === 'string' ? parsed.returnTo : undefined;
+    return { returnTo };
+  } catch {
+    return undefined;
+  }
+}

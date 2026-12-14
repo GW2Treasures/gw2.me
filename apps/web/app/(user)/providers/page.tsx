@@ -102,6 +102,7 @@ export default async function ProfilePage() {
 
       <Form action={login.bind(null, 'add', {})}>
         {providerError === LoginError.Unknown && (<Notice type="error">Unknown error</Notice>)}
+        {providerError === LoginError.Expired && (<Notice type="error">Adding the login provider expired or was started in a different browser. Please try again.</Notice>)}
         {providerError === LoginError.WrongUser && (<Notice type="error">The login provider you tried to add is already linked to a different user.</Notice>)}
 
         <NoticeContext>
