@@ -85,7 +85,7 @@ export const EpicGamesIcon: FC<{ className?: string }> = function EpicGamesIcon(
   return (
     <picture className={className} style={{ lineHeight: 1 }}>
       <source srcSet={epicGamesDarkIcon.src} media="(prefers-color-scheme: dark)"/>
-      <Image src={epicGamesLightIcon} alt="" width={16} height={16}/>
+      <Image src={epicGamesLightIcon} alt="" width={16} height={16} style={{ objectFit: 'contain' }}/>
     </picture>
   );
 };
