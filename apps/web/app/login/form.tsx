@@ -42,6 +42,7 @@ export const LoginForm: FC<LoginFormProps> = async ({ returnTo }) => {
     <div className={styles.form}>
       <Form action={login.bind(null, 'login', options)}>
         {error === LoginError.Unknown && (<Notice type="error">Unknown error</Notice>)}
+        {error === LoginError.Expired && (<Notice type="error">Your login attempt expired or was started in a different browser. Please try again.</Notice>)}
         {error === LoginError.WrongUser && (<Notice type="error">The login provider you tried to login with is not linked to your user.<br/>Please login with the login provider you have previously used. You can add additional login providers in your profile after successfully logging in.</Notice>)}
         <NoticeContext>
           {prevUser ? (
@@ -137,6 +138,9 @@ export const enum LoginError {
 
   /** Tried to login as a specific user but provided a different token */
   WrongUser,
+
+  /** The login request expired or was started in a different browser */
+  Expired,
 }
 
 export async function getLoginErrorCookieValue(): Promise<LoginError | undefined> {

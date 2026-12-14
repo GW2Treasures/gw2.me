@@ -44,8 +44,10 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
   if(!loginState) {
     console.error('Login state cookie missing or invalid');
-    cookieStore.set(await loginErrorCookie(LoginError.Unknown));
-    redirect('/login');
+    cookieStore.set(await loginErrorCookie(LoginError.Expired));
+
+    // logged in users can only have been adding a provider, so send them back to the providers page
+    redirect(await getSession() ? '/providers' : '/login');
   }
 
   // handle return url
@@ -162,15 +164,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
         : '/profile';
     }
 
-    // handle existing session
+    // replace the existing session with a new one, so a session id is never reused across logins
     if(existingSession) {
-      if(existingSession.id === userId) {
-        // the existing session was for the same user and we can reuse it
-        redirect(returnUrl);
-      } else {
-        // just logged in with a different user - lets delete the old session
-        await db.userSession.delete({ where: { id: existingSession.id }});
-      }
+      await db.userSession.delete({ where: { id: existingSession.id }});
     }
 
     // parse user-agent to set session name
