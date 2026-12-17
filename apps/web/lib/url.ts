@@ -1,21 +1,47 @@
-import { headers } from 'next/headers';
+let cachedBaseUrl: URL | undefined;
 
-export function getUrlFromRequest(request: Request) {
-  const url = new URL(request.url);
-  url.host = request.headers.get('Host')?.split(':')[0] ?? url.host;
-  url.port = request.headers.get('X-Forwarded-Port')?.split(',')[0] ?? url.port;
-  url.protocol = request.headers.get('X-Forwarded-Proto')?.split(',')[0].concat(':') ?? url.protocol;
+/**
+ * Parses and validates the configured `BASE_URL` (for example `https://gw2.me`).
+ * Throws if it is missing or not an http(s) URL. Only the origin is kept.
+ */
+function parseBaseUrl(value: string | undefined): URL {
+  if(!value) {
+    throw new Error('BASE_URL is not set');
+  }
 
-  return url;
+  const url = new URL(value);
+
+  if(url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error(`BASE_URL must use http or https (got ${url.protocol})`);
+  }
+
+  // only keep the origin (drops path, query, hash and credentials)
+  return new URL(url.origin);
 }
 
-export async function getBaseUrlFromHeaders() {
-  const url = new URL('http://x/');
+/**
+ * Returns the public base URL of gw2.me, as configured by the `BASE_URL` env variable.
+ * This never depends on request headers (Host, X-Forwarded-*), so it can not be spoofed by clients.
+ * Returns a new URL instance on every call, so callers can safely modify it.
+ */
+export function getBaseUrl(): URL {
+  cachedBaseUrl ??= parseBaseUrl(process.env.BASE_URL);
 
-  const headerStore = await headers();
+  return new URL(cachedBaseUrl);
+}
 
-  url.host = headerStore.get('X-Forwarded-Host') ?? headerStore.get('Host') ?? url.host;
-  url.protocol = headerStore.get('X-Forwarded-Proto')?.split(',')[0].concat(':') ?? url.protocol;
+/**
+ * Returns the public URL of the current request: the path and query of the request
+ * resolved against the configured `BASE_URL`.
+ */
+export function getUrlFromRequest(request: Request): URL {
+  const { pathname, search } = new URL(request.url);
+
+  // set path and query explicitly instead of resolving `new URL(pathname, base)`,
+  // so a path like `//evil.example` can't change the host
+  const url = getBaseUrl();
+  url.pathname = pathname;
+  url.search = search;
 
   return url;
 }

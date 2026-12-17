@@ -34,7 +34,7 @@ export async function getRegistrationOptions(params: RegistrationParams): Promis
     ? await getCurrentUserForRegistration()
     : { name: params.username, webAuthnUserId: await generateUserID() };
 
-  const { rpID, rpName } = await getRelyingParty();
+  const { rpID, rpName } = getRelyingParty();
 
   const options = await generateRegistrationOptions({
     rpID,
@@ -62,7 +62,7 @@ export interface AuthenticationOptionsParams {
 }
 
 export async function getAuthenticationOptions({ ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<{ options: PublicKeyCredentialRequestOptionsJSON, challenge: string }> {
-  const { rpID } = await getRelyingParty();
+  const { rpID } = getRelyingParty();
 
   // if we know which user is trying to authenticate, we can limit the allowed credentials to their passkeys
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
@@ -87,7 +87,7 @@ export async function getAuthenticationOptions({ ignoreRememberedUser }: Authent
 export async function submitRegistration(params: RegistrationParams & { returnTo?: string }, challengeJwt: string, registration: RegistrationResponseJSON) {
   console.log(registration); // TODO: remove
 
-  const { origin, rpID } = await getRelyingParty();
+  const { origin, rpID } = getRelyingParty();
   const { challenge, webAuthnUserId } = await verifyChallengeJwt(challengeJwt);
 
   const verification = await verifyRegistrationResponse({
@@ -190,7 +190,7 @@ export type SubmitAuthenticationResult =
   | { success: false, reason: 'verification-failed' };
 
 export async function submitAuthentication(challengeJwt: string, authentication: AuthenticationResponseJSON, { ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<SubmitAuthenticationResult> {
-  const { rpID, origin } = await getRelyingParty();
+  const { rpID, origin } = getRelyingParty();
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
 
   // get the used passkey from db

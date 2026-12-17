@@ -23,7 +23,7 @@ export const SignalPasskeys: FC = async () => {
     return null;
   }
 
-  const { rpID } = await getRelyingParty();
+  const { rpID } = getRelyingParty();
   const availablePasskeyIdsPromise = getAvailablePasskeyIds(user.id);
 
   return (

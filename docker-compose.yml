@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     environment:
       - DATABASE_URL=postgresql://gw2me:gw2me@database:5432/gw2me?schema=public
-      - BASE_DOMAIN=localhost
+      - BASE_URL=http://localhost:4000
       - FORCE_COLOR=1
       - JWT_SECRET=gw2.me-secret
       - PORT=4000

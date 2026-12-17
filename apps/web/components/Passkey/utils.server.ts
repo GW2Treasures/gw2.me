@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { getBaseUrlFromHeaders } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 
-export async function getRelyingParty() {
-  const url = await getBaseUrlFromHeaders();
+export function getRelyingParty() {
+  const url = getBaseUrl();
 
   return {
     rpName: 'gw2.me',

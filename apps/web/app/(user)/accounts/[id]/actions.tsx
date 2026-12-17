@@ -10,7 +10,7 @@ import { SharedAccountState } from '@gw2me/database';
 import { after } from 'next/server';
 import { sendMail } from '@/lib/mail';
 import AccountShareInvitation from '@gw2me/emails/account-share-invitation';
-import { getBaseUrlFromHeaders } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 
 export async function updateDisplayName(id: string, state: FormState, formData: FormData): Promise<FormState> {
   const displayName = formData.get('displayName');
@@ -112,7 +112,7 @@ export const shareAccount = createAction(async function shareAccount(_, formData
   // send email to user if they have a default email configured
   const email = user.defaultEmail?.email;
   if(email) {
-    const accountsLink = new URL('/accounts', await getBaseUrlFromHeaders()).toString();
+    const accountsLink = new URL('/accounts', getBaseUrl()).toString();
 
     after(() => sendMail(
       'Invitation for ' + account.accountName,

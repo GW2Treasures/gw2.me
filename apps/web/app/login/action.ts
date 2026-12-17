@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db';
 import { getSessionOrRedirect } from '@/lib/session';
-import { getBaseUrlFromHeaders } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 import { UserProviderRequestType } from '@gw2me/database';
 import { providers } from '@/app/auth/providers';
 import { createHash, randomBytes } from 'node:crypto';
@@ -34,7 +34,7 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   // build callback url
   const redirect_uri = new URL(
     `/auth/callback/${providerConfig.id}`,
-    await getBaseUrlFromHeaders()
+    getBaseUrl()
   ).toString();
 
   // the userId that tries to authorize. This is either set when logging in as a previous logged in user,

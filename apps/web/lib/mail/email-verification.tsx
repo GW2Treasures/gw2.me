@@ -2,7 +2,7 @@ import VerifyEmailMail from '@gw2me/emails/verify-email';
 import { db } from '../db';
 import { sendMail } from '../mail';
 import { randomBytes } from 'node:crypto';
-import { getBaseUrlFromHeaders } from '../url';
+import { getBaseUrl } from '../url';
 
 export async function sendEmailVerificationMail(emailId: string) {
   const verificationToken = generateEmailVerificationToken();
@@ -13,7 +13,7 @@ export async function sendEmailVerificationMail(emailId: string) {
     select: { email: true, user: { select: { name: true }}}
   });
 
-  const link = new URL(`/emails/verify?token=${verificationToken}`, await getBaseUrlFromHeaders());
+  const link = new URL(`/emails/verify?token=${verificationToken}`, getBaseUrl());
 
   await sendMail(
     'Verify your email',
