@@ -1,4 +1,4 @@
-import { getSession, getSessionOrRedirect } from '@/lib/session';
+import { getSessionOrRedirect } from '@/lib/session';
 import { db } from '@/lib/db';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -10,14 +10,12 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { Label } from '@gw2treasures/ui/components/Form/Label';
 import { TextInput } from '@gw2treasures/ui/components/Form/TextInput';
-import { Form, FormState } from '@gw2treasures/ui/components/Form/Form';
+import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitButton';
-import { revalidatePath } from 'next/cache';
-import { getFormDataString } from '@/lib/form-data';
+import { updateEmails, updateSettings } from './actions';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
 import { Icon } from '@gw2treasures/ui';
-import { SignalPasskeys } from '@/components/Passkey/SignalPasskeys';
 
 const getUserData = cache(async () => {
   const { userId } = await getSessionOrRedirect();
@@ -90,73 +88,4 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: user.name,
   };
-}
-
-async function updateSettings(_: FormState, formData: FormData): Promise<FormState> {
-  'use server';
-
-  // setup regex to test username
-  const usernameRegex = /^[a-z0-9._-]{2,32}$/i;
-
-  // get current user
-  const session = await getSession();
-
-  if(!session) {
-    return { error: 'Not logged in' };
-  }
-
-  // get form data
-  const username = getFormDataString(formData, 'username');
-
-  // validate username
-  if(username === undefined || !usernameRegex.test(username)) {
-    return { error: 'Invalid username. The username can only contain latin characters (a-z), numbers and the special characters period (.), underscore (_) and dash (-) and must be between 2 and 32 characters long.' };
-  }
-
-  // check if username is not already taken
-  const userExists = await db.user.findFirst({
-    where: { name: username, id: { not: session.userId }},
-    select: { id: true }
-  });
-
-  if(userExists) {
-    return { error: 'Invalid username. The username is already taken.' };
-  }
-
-  // save
-  await db.user.update({
-    where: { id: session.userId },
-    data: { name: username }
-  });
-
-  revalidatePath('/profile');
-  return {
-    success: (
-      <>
-        Saved
-        <SignalPasskeys/>
-      </>
-    )
-  };
-}
-
-async function updateEmails(_: FormState, formData: FormData): Promise<FormState> {
-  'use server';
-
-  const session = await getSession();
-  if(!session) {
-    return { error: 'Not logged in' };
-  }
-
-  const defaultEmailId = getFormDataString(formData, 'default');
-
-  if(defaultEmailId) {
-    await db.user.update({
-      where: { id: session.userId },
-      data: { defaultEmail: { connect: { id: defaultEmailId }}}
-    });
-  }
-
-  revalidatePath('/profile');
-  return { success: 'Email settings updated' };
 }
