@@ -365,8 +365,8 @@ importers:
         specifier: 3.12.0
         version: 3.12.0
       aaguids:
-        specifier: 0.0.75
-        version: 0.0.75
+        specifier: 0.0.76
+        version: 0.0.76
       client-only:
         specifier: 0.0.1
         version: 0.0.1
@@ -2189,8 +2189,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  aaguids@0.0.75:
-    resolution: {integrity: sha512-luVFhsukrizIzclzYFdCDp81TCbGQ1jS50tWnXmZjhFSOTwl3IzLSs4d0WlJHQBjmmA0WILNsq5Dbs4qPgr5fg==}
+  aaguids@0.0.76:
+    resolution: {integrity: sha512-rBpuWdDNxtLUqoKneCfs9v1SxrmKs9UHDHrqqnYsyG3SQtDLWlPVs6x0bPzdD+LmLb17Hep2T4YubSKj4L3rOA==}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -6530,7 +6530,7 @@ snapshots:
   '@yuku-toolchain/win32-x64@0.30.1':
     optional: true
 
-  aaguids@0.0.75: {}
+  aaguids@0.0.76: {}
 
   abort-controller@3.0.0:
     dependencies:
