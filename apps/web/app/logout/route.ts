@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
+import { deleteSessionCookies, LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
+import { parseSessionToken } from '@/lib/session-token';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getUrl } from '@/lib/url';
@@ -14,8 +15,8 @@ export async function POST() {
     redirect('/login');
   }
 
-  // get the session id
-  const sessionId = cookieStore.get(SessionCookieName)!.value;
+  // get the session id from the refresh token
+  const sessionId = parseSessionToken(cookieStore.get(SessionCookieName)!.value)?.sessionId;
 
   // try to delete session in db if set
   // use deleteMany instead of delete so it doesn't fail if there is no matching session in db
@@ -23,8 +24,8 @@ export async function POST() {
     await db.userSession.deleteMany({ where: { id: sessionId }});
   }
 
-  // delete session cookie
-  cookieStore.delete(SessionCookieName);
+  // delete session cookies
+  deleteSessionCookies(cookieStore);
   cookieStore.delete(LoginErrorCookieName);
 
   // set cookie to show logout notification

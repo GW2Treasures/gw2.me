@@ -55,6 +55,16 @@ export function accessCookie(sessionJwt: string): ResponseCookie {
   };
 }
 
+interface DeletableCookies {
+  delete(options: CookieAttributes): unknown,
+}
+
+/** Delete both session cookies */
+export function deleteSessionCookies(cookieStore: DeletableCookies) {
+  cookieStore.delete(sessionCookieAttributes(SessionCookieName));
+  cookieStore.delete(sessionCookieAttributes(AccessCookieName));
+}
+
 export async function userCookie(userId: string): Promise<ResponseCookie> {
   const userJwt = await createJwt({ sub: userId });
 

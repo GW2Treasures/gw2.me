@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { accessCookie, AccessCookieName, authCookie, SessionCookieName } from './cookie';
+import { accessCookie, AccessCookieName, authCookie, deleteSessionCookies, SessionCookieName } from './cookie';
 import { SESSION_JWT_LIFETIME } from './session-jwt';
 
 // with DBSC the access cookie is matched by these attributes, so they must not change
@@ -30,5 +30,14 @@ describe('session cookies', () => {
 
     expect(cookie).toMatchObject({ ...sessionCookieAttributes, name: AccessCookieName, value: 'jwt', maxAge: SESSION_JWT_LIFETIME });
     expect(cookie.partitioned).toBeUndefined();
+  });
+
+  it('deletes both session cookies with matching attributes', () => {
+    const cookieStore = { delete: vi.fn() };
+    deleteSessionCookies(cookieStore);
+
+    expect(cookieStore.delete).toHaveBeenCalledTimes(2);
+    expect(cookieStore.delete).toHaveBeenCalledWith(expect.objectContaining({ ...sessionCookieAttributes, name: SessionCookieName }));
+    expect(cookieStore.delete).toHaveBeenCalledWith(expect.objectContaining({ ...sessionCookieAttributes, name: AccessCookieName }));
   });
 });
