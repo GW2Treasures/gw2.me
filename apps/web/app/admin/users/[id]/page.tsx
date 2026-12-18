@@ -167,6 +167,9 @@ const EMAIL_ACTION_SEND_VERIFICATION = 'send-verification';
 async function emailAction(_: FormState, formData: FormData): Promise<FormState> {
   'use server';
 
+  // server actions can be called directly, so this has to check the admin role itself
+  await ensureUserIsAdmin();
+
   const sendVerification = getFormDataString(formData, EMAIL_ACTION_SEND_VERIFICATION);
 
   try {
