@@ -40,6 +40,24 @@ describe('getBaseUrl', () => {
   });
 });
 
+describe('getUrl', () => {
+  it('resolves paths against the base url', async () => {
+    const { getUrl } = await loadWithBaseUrl('https://gw2.me');
+
+    expect(getUrl('/accounts').href).toBe('https://gw2.me/accounts');
+    expect(getUrl('/emails/verify?token=abc').href).toBe('https://gw2.me/emails/verify?token=abc');
+    expect(getUrl('https://gw2.me/foo').href).toBe('https://gw2.me/foo');
+  });
+
+  it('rejects paths that change the origin', async () => {
+    const { getUrl } = await loadWithBaseUrl('https://gw2.me');
+
+    for(const path of ['//evil.example', '/\\evil.example', 'https://evil.example', 'http://gw2.me/foo', 'https://gw2.me:8443/foo']) {
+      expect(() => getUrl(path), path).toThrow();
+    }
+  });
+});
+
 describe('getUrlFromRequest', () => {
   it('ignores Host and X-Forwarded-* headers', async () => {
     const { getUrlFromRequest } = await loadWithBaseUrl('https://gw2.me');

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getBaseUrl } from '@/lib/url';
+import { getUrl } from '@/lib/url';
 import { expiresAt } from '@/lib/date';
 
 export async function POST() {
@@ -31,9 +31,8 @@ export async function POST() {
   cookieStore.set('logout', '1', { expires: expiresAt(5), httpOnly: true, path: '/login', secure: true });
 
   // redirect to login and show logout
-  const url = getBaseUrl();
   return NextResponse.redirect(
-    new URL('/login', url),
+    getUrl('/login'),
     { headers: { 'Set-Login': 'logged-out' }}
   );
 }

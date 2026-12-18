@@ -3,7 +3,7 @@ import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { db } from '@/lib/db';
 import { IdentityAssertionErrorResponse, IdentityProviderClientMetadata } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
-import { getBaseUrl } from '@/lib/url';
+import { getUrl } from '@/lib/url';
 
 export async function GET(request: NextRequest): Promise<NextResponse<IdentityProviderClientMetadata | IdentityAssertionErrorResponse>> {
   try {
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
       privacy_policy_url: client.application.privacyPolicyUrl || undefined,
       terms_of_service_url: client.application.termsOfServiceUrl || undefined,
       icons: client.application.imageId
-        ? [{ url: new URL(`/api/file/${client.application.imageId}`, getBaseUrl()), size: 128 }]
+        ? [{ url: getUrl(`/api/file/${client.application.imageId}`), size: 128 }]
         : undefined
     });
   } catch(error) {

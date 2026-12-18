@@ -31,6 +31,21 @@ export function getBaseUrl(): URL {
 }
 
 /**
+ * Returns the absolute URL for `path` on gw2.me, resolved against the configured `BASE_URL`.
+ * Throws if `path` would resolve to a different origin (for example `//evil.example`).
+ */
+export function getUrl(path: string): URL {
+  const base = getBaseUrl();
+  const url = new URL(path, base);
+
+  if(url.origin !== base.origin) {
+    throw new Error(`Path must be relative to BASE_URL (got ${path})`);
+  }
+
+  return url;
+}
+
+/**
  * Returns the public URL of the current request: the path and query of the request
  * resolved against the configured `BASE_URL`.
  */
