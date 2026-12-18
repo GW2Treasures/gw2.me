@@ -7,9 +7,10 @@ import { providers } from '@/app/auth/providers';
 import { LoginError } from '@/app/login/form';
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { redirect, unstable_rethrow as rethrow } from 'next/navigation';
+import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse, userAgent } from 'next/server';
 import { handleNewEmail } from './email';
+import { getBaseUrl } from '@/lib/url';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
   if(!provider) {
     console.error(`Invalid provider ${provider}`);
     cookieStore.set(await loginErrorCookie(LoginError.Unknown));
-    redirect('/login');
+    return errorRedirect('/login');
   }
 
   // get state from querystring
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
   if(!state) {
     cookieStore.set(await loginErrorCookie(LoginError.Unknown));
-    redirect('/login');
+    return errorRedirect('/login');
   }
 
   // make sure the login was started in this browser (prevents login CSRF)
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     cookieStore.set(await loginErrorCookie(LoginError.Expired));
 
     // logged in users can only have been adding a provider, so send them back to the providers page
-    redirect(await getSession() ? '/providers' : '/login');
+    return errorRedirect(await getSession() ? '/providers' : '/login');
   }
 
   // handle return url
@@ -206,8 +207,20 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     const redirectTo = returnUrl ?? (requestType === 'add' ? '/providers' : '/login');
     console.log('redirecting to', redirectTo);
 
-    redirect(redirectTo);
+    return errorRedirect(redirectTo);
   }
+}
+
+/**
+ * Redirect after a failed login.
+ * If the user isn't logged in (anymore), update the FedCM login status: the proxy doesn't send `Set-Login` on this route,
+ * because it would override the `logged-in` of a successful login.
+ */
+async function errorRedirect(url: string) {
+  return NextResponse.redirect(
+    new URL(url, getBaseUrl()),
+    await getSession() ? undefined : { headers: { 'Set-Login': 'logged-out' }}
+  );
 }
 
 class LoginCallbackError extends Error {

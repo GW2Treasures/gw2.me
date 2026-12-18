@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { deleteSessionCookies, LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
+import { getSession } from '@/lib/session';
 import { parseSessionToken } from '@/lib/session-token';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -15,11 +16,12 @@ export async function POST() {
     redirect('/login');
   }
 
-  // get the session id from the refresh token
-  const sessionId = parseSessionToken(cookieStore.get(SessionCookieName)!.value)?.sessionId;
+  // the proxy already verified or refreshed the session. If the refresh failed (e.g. a db error),
+  // fall back to the session id from the refresh token, so the session doesn't stay valid after logging out.
+  // (Any made-up token of a session already ends it in the proxy, so this doesn't allow more.)
+  const sessionId = (await getSession())?.id ?? parseSessionToken(cookieStore.get(SessionCookieName)!.value)?.sessionId;
 
-  // try to delete session in db if set
-  // use deleteMany instead of delete so it doesn't fail if there is no matching session in db
+  // use deleteMany instead of delete so it doesn't fail if the session was already deleted (e.g. revoked)
   if(sessionId) {
     await db.userSession.deleteMany({ where: { id: sessionId }});
   }
