@@ -9,7 +9,7 @@ import { expiresAt } from '@/lib/date';
 import { Scope } from '@gw2me/client';
 import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
 import { createAuthorizationRequest } from '@/app/(authorize)/authorize/helper';
-import { getUrlFromRequest } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 import { PKCEChallenge } from '@gw2me/client/pkce';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import { FedCMServerError, IdentityAssertionErrorResponse, IdentityAssertionResponse, isValidWebIdentityRequest, parseIdentityAssertionRequest } from '@fedcm/server';
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       const authorizationRequest = await createAuthorizationRequest(AuthorizationRequestType.FedCM, authorizationRequestData);
 
       // get URL of the authorization request
-      const continue_on = new URL(`/authorize/${authorizationRequest.id}`, getUrlFromRequest(request));
+      const continue_on = new URL(`/authorize/${authorizationRequest.id}`, getBaseUrl());
 
       // return the continue_on URL to the client
       // if the client does not support continue_on, the client will simply show an error

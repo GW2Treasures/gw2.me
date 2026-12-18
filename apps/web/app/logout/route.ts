@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getUrlFromRequest } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 import { expiresAt } from '@/lib/date';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   const cookieStore = await cookies();
 
   // check if we even have a session to logout
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   cookieStore.set('logout', '1', { expires: expiresAt(5), httpOnly: true, path: '/login', secure: true });
 
   // redirect to login and show logout
-  const url = getUrlFromRequest(request);
+  const url = getBaseUrl();
   return NextResponse.redirect(
     new URL('/login', url),
     { headers: { 'Set-Login': 'logged-out' }}

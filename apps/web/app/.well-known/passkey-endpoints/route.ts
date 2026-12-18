@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getUrlFromRequest } from '@/lib/url';
+import { NextResponse } from 'next/server';
+import { getBaseUrl } from '@/lib/url';
 
-export function GET(request: NextRequest) {
-  const providerPage = new URL('/providers', getUrlFromRequest(request));
+export function GET() {
+  const providerPage = new URL('/providers', getBaseUrl());
 
   return NextResponse.json({
     enroll: providerPage,

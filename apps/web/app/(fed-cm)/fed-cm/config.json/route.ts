@@ -1,10 +1,10 @@
-import { getUrlFromRequest } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 import type { IdentityProviderAPIConfig } from '@fedcm/server';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import icon40 from './fed-cm-40.png';
 
-export function GET(request: NextRequest) {
-  const baseUrl = getUrlFromRequest(request);
+export function GET() {
+  const baseUrl = getBaseUrl();
 
   return NextResponse.json<IdentityProviderAPIConfig>({
     accounts_endpoint: new URL('/fed-cm/accounts', baseUrl),

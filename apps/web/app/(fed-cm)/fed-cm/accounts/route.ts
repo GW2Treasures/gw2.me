@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUser } from '@/lib/session';
 import accountIcon from './fed-cm-account.png';
-import { getUrlFromRequest } from '@/lib/url';
+import { getBaseUrl } from '@/lib/url';
 import { db } from '@/lib/db';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { corsHeaders } from '@/lib/cors-header';
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
     });
 
     // get base url to build absolute url to picture
-    const baseUrl = getUrlFromRequest(request);
+    const baseUrl = getBaseUrl();
 
     // respond with account
     return NextResponse.json({
