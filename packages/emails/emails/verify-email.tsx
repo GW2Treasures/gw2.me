@@ -28,12 +28,12 @@ export default function VerifyEmailMail({
 
       <Text style={styles.text}>
         You will need to be logged in to your gw2.me account <b>{username}</b> to confirm the verification.
-        This link expires in {expiresInHours} hours. After that, you can request a new link on your <Link href={profileLink}>gw2.me profile</Link>.
+        This link expires in {expiresInHours} hours. After that, you can request a new link on your <Link href={profileLink} style={styles.link}>gw2.me profile</Link>.
       </Text>
 
       <Text style={styles.mutedText}>
         If the button does not work, copy this link into your browser:<br/>
-        <Link href={verifyLink} style={{ wordBreak: 'break-all' }}>{verifyLink}</Link>
+        <Link href={verifyLink} style={{ ...styles.link, wordBreak: 'break-all' }}>{verifyLink}</Link>
       </Text>
 
       <Hr style={styles.divider}/>

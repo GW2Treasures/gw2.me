@@ -30,7 +30,7 @@ export default function AccountShareInvitation({
 
       <Text style={styles.mutedText}>
         If the button does not work, copy this link into your browser:<br/>
-        <Link href={accountsLink} style={{ wordBreak: 'break-all' }}>{accountsLink}</Link>
+        <Link href={accountsLink} style={{ ...styles.link, wordBreak: 'break-all' }}>{accountsLink}</Link>
       </Text>
 
       <Hr style={styles.divider}/>
