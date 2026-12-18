@@ -29,9 +29,36 @@ export default function Template({ children, preview }: { children: ReactNode, p
   );
 }
 
+const text = {
+  fontSize: 16,
+  fontFamily: '-apple-system, BlinkMacSystemFont, \'Segoe UI\', \'Roboto\', \'Oxygen\', \'Ubuntu\', \'Cantarell\', \'Fira Sans\', \'Droid Sans\', \'Helvetica Neue\', sans-serif',
+};
+
 export const styles = {
-  text: {
-    fontSize: 16,
-    fontFamily: '-apple-system, BlinkMacSystemFont, \'Segoe UI\', \'Roboto\', \'Oxygen\', \'Ubuntu\', \'Cantarell\', \'Fira Sans\', \'Droid Sans\', \'Helvetica Neue\', sans-serif',
-  }
+  text,
+
+  /** smaller, grey text for fallback links and notes */
+  mutedText: {
+    ...text,
+    fontSize: 14,
+    color: '#666',
+  },
+
+  /** primary call to action */
+  button: {
+    ...text,
+    backgroundColor: '#b7000d',
+    color: '#fff',
+    borderRadius: 2,
+    padding: '12px 20px',
+    fontWeight: 600,
+    textDecoration: 'none',
+    display: 'inline-block',
+  },
+
+  /** divider before notes at the end of a mail */
+  divider: {
+    borderColor: '#ddd',
+    margin: '24px 0 8px',
+  },
 };
