@@ -6,7 +6,7 @@ import './variables.css';
 
 import styles from './layout.module.css';
 import Link from 'next/link';
-import { getUser } from '@/lib/session';
+import { getSession } from '@/lib/session';
 import { Icon, cx } from '@gw2treasures/ui';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { DataTableContext } from '@gw2treasures/ui/components/Table/DataTableContext';
@@ -29,7 +29,7 @@ const wotfard = localFont({
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const user = await getUser();
+  const session = await getSession();
 
   return (
     <html lang="en" className={cx(bitter.variable, wotfard.variable)}>
@@ -44,8 +44,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
               <LinkButton appearance="menu" href="/extension" className={styles.mobileHidden}>Extension</LinkButton>
             </nav>
             <div className={styles.right}>
-              {user ? (
-                <LinkButton appearance="menu" href="/profile" icon="user">{user.name}</LinkButton>
+              {session ? (
+                <LinkButton appearance="menu" href="/profile" icon="user">{session.userName}</LinkButton>
               ) : (
                 <LoginButton/>
               )}
