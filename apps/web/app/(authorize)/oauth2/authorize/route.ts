@@ -48,7 +48,7 @@ export async function GET(httpRequest: NextRequest): Promise<never> {
       // if the request has prompt=none, we have to cancel the authorization request and redirect the user back
       await cancelAuthorizationRequest(authorizationRequest.id);
 
-      const errorUrl = await createRedirectUrl(request.redirect_uri, {
+      const errorUrl = createRedirectUrl(request.redirect_uri, {
         state: request.state,
         error: OAuth2ErrorCode.access_denied,
         error_description: 'user not previously authorized',

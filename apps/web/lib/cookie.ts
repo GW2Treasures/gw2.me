@@ -1,8 +1,12 @@
 import { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 import { createJwt } from './jwt';
 import { LoginError } from '@/app/login/form';
+import { getBaseUrl } from './url';
 
-const baseDomain = process.env.BASE_DOMAIN;
+/** Cookies are scoped to the hostname of the configured `BASE_URL`. */
+function cookieDomain(): string {
+  return getBaseUrl().hostname;
+}
 
 export const SessionCookieName = 'gw2me-session';
 export const UserCookieName = 'gw2me-user';
@@ -13,7 +17,7 @@ export function authCookie(sessionId: string): ResponseCookie {
     name: SessionCookieName,
     value: sessionId,
 
-    domain: baseDomain,
+    domain: cookieDomain(),
     // SameSite=none is required for FedCM (see https://github.com/fedidcg/FedCM/issues/587)
     sameSite: 'none',
     httpOnly: true,
@@ -30,7 +34,7 @@ export async function userCookie(userId: string): Promise<ResponseCookie> {
     name: UserCookieName,
     value: userJwt,
 
-    domain: baseDomain,
+    domain: cookieDomain(),
     sameSite: 'lax',
     httpOnly: true,
     priority: 'medium',
@@ -47,7 +51,7 @@ export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie>
     name: LoginErrorCookieName,
     value: errorJwt,
 
-    domain: baseDomain,
+    domain: cookieDomain(),
     sameSite: 'lax',
     httpOnly: true,
     priority: 'high',

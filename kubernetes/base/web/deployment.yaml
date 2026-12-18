@@ -37,11 +37,11 @@ spec:
             configMapKeyRef:
               name: web
               key: db
-        - name: BASE_DOMAIN
+        - name: BASE_URL
           valueFrom:
             configMapKeyRef:
               name: web
-              key: domain
+              key: base_url
         - name: JWT_SECRET
           valueFrom:
             configMapKeyRef:
