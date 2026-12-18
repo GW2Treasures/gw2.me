@@ -114,7 +114,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   const passkeyDisplayName = (registration.clientExtensionResults.credProps as { authenticatorDisplayName?: string })?.authenticatorDisplayName
     ?? aaguids[verification.registrationInfo.aaguid];
 
-  let userId: string;
+  let existingUserId: string | undefined;
   if(params.type === 'add') {
     const currentSession = await getSession();
 
@@ -131,44 +131,45 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
       throw new Error('Internal Server Error', { cause: 'WebAuthn user ID mismatch' });
     }
 
-    userId = currentSession.userId;
+    existingUserId = currentSession.userId;
   } else {
     const invalidUsernameRegex = /[^a-z0-9._-]/i;
     if(invalidUsernameRegex.test(params.username)) {
       throw new Error('Invalid username');
     }
-
-    // create user
-    const user = await db.user.create({
-      data: { name: params.username, webAuthnUserId },
-      select: { id: true }
-    });
-
-    userId = user.id;
   }
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
 
-  await db.userProvider.create({
-    data: {
-      displayName: passkeyDisplayName ?? sessionDisplayName ?? 'New Passkey',
-      provider: 'passkey',
-      providerAccountId: credential.id,
-      userId,
-      usedAt: new Date(),
-      passkeyId: credential.id,
-      passkey: {
-        create: {
-          webAuthnUserId,
-          publicKey: credential.publicKey,
-          counter: credential.counter,
-          deviceType: credentialDeviceType,
-          backedUp: credentialBackedUp,
-          transports: credential.transports,
-          userId,
-        }
-      },
-    }
+  // create the user (if new) and the passkey in one transaction, so a failed registration doesn't leave a user without login behind
+  const userId = await db.$transaction(async (tx) => {
+    const userId = params.type === 'new'
+      ? (await tx.user.create({ data: { name: params.username, webAuthnUserId }, select: { id: true }})).id
+      : existingUserId!;
+
+    await tx.userProvider.create({
+      data: {
+        displayName: passkeyDisplayName ?? sessionDisplayName ?? 'New Passkey',
+        provider: 'passkey',
+        providerAccountId: credential.id,
+        userId,
+        usedAt: new Date(),
+        passkeyId: credential.id,
+        passkey: {
+          create: {
+            webAuthnUserId,
+            publicKey: credential.publicKey,
+            counter: credential.counter,
+            deviceType: credentialDeviceType,
+            backedUp: credentialBackedUp,
+            transports: credential.transports,
+            userId,
+          }
+        },
+      }
+    });
+
+    return userId;
   });
 
   // if this is a new user, login with the new passkey
