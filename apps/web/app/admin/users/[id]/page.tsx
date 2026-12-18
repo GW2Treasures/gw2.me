@@ -8,7 +8,7 @@ import { ColumnSelection } from '@/components/Table/ColumnSelection';
 import { isExpired } from '@/lib/date';
 import { db } from '@/lib/db';
 import { getFormDataString } from '@/lib/form-data';
-import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
+import { getEmailVerificationTokenMinCreatedAt, sendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { AuthorizationRequestState } from '@gw2me/database';
 import { isTruthy } from '@gw2treasures/helper/is';
 import { Icon } from '@gw2treasures/ui';
@@ -117,7 +117,7 @@ export default async function AdminUserDetailPage({ params }: PageProps<'/admin/
           <Emails.Column id="id" title="Id" hidden>{({ id }) => <Code inline borderless>{id}</Code>}</Emails.Column>
           <Emails.Column id="email" title="Email">{({ email }) => email}</Emails.Column>
           <Emails.Column id="default" title="Default">{({ isDefaultForUserId }) => isDefaultForUserId && <Icon icon="checkmark"/>}</Emails.Column>
-          <Emails.Column id="verified" title="Verified">{({ verified, verificationToken }) => verified ? <Icon icon="checkmark"/> : !!verificationToken && <Icon icon="time"/>}</Emails.Column>
+          <Emails.Column id="verified" title="Verified">{({ verified, verificationTokenCreatedAt }) => verified ? <Icon icon="checkmark"/> : !!verificationTokenCreatedAt && verificationTokenCreatedAt > getEmailVerificationTokenMinCreatedAt() && <Icon icon="time"/>}</Emails.Column>
           <Emails.Column id="grants" title="Grants">{({ _count }) => _count.applicationGrants}</Emails.Column>
           <Emails.Column id="createdAt" title="Created" sortBy="createdAt">{({ createdAt }) => <FormatDate date={createdAt} relative/>}</Emails.Column>
           <Emails.Column small title="Actions" id="actions">
@@ -166,6 +166,9 @@ const EMAIL_ACTION_SEND_VERIFICATION = 'send-verification';
 
 async function emailAction(_: FormState, formData: FormData): Promise<FormState> {
   'use server';
+
+  // server actions can be called directly, so this has to check the admin role itself
+  await ensureUserIsAdmin();
 
   const sendVerification = getFormDataString(formData, EMAIL_ACTION_SEND_VERIFICATION);
 

@@ -46,7 +46,9 @@ model UserEmail {
   email    String
   verified Boolean @default(false)
 
-  verificationToken String? @unique
+  /// SHA-256 hash (base64url) of the email verification token
+  verificationToken          String?   @unique
+  verificationTokenCreatedAt DateTime?
 
   userId String
   user   User   @relation("emails", fields: [userId], references: [id], onDelete: Cascade)

@@ -4,7 +4,10 @@ import { dbMock } from '@/lib/db.mock';
 import { UserEmail } from '@gw2me/database';
 import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
 
-vi.mock('@/lib/mail/email-verification');
+vi.mock('@/lib/mail/email-verification', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/mail/email-verification')>(),
+  sendEmailVerificationMail: vi.fn(),
+}));
 
 describe('callback new email', () => {
   it('sets default email for first email', async () => {
@@ -28,7 +31,7 @@ describe('callback new email', () => {
 
   it('does not set default email for existing default email', async () => {
     const { create } = mockExistingEmails([
-      { id: 'default', email: 'default@test', verified: true, verificationToken: null, isDefault: true }
+      { id: 'default', email: 'default@test', verified: true, verificationToken: null, verificationTokenCreatedAt: null, isDefault: true }
     ]);
 
     await handleNewEmail('user', { email: 'test@test', emailVerified: true });
@@ -49,7 +52,7 @@ describe('callback new email', () => {
 
   it('updates verification for existing email', async () => {
     const { create, update } = mockExistingEmails([
-      { id: 'existing', email: 'existing@test', verified: false, verificationToken: null, isDefault: true }
+      { id: 'existing', email: 'existing@test', verified: false, verificationToken: null, verificationTokenCreatedAt: null, isDefault: true }
     ]);
 
     await handleNewEmail('user', { email: 'existing@test', emailVerified: true });
@@ -62,6 +65,7 @@ describe('callback new email', () => {
       {
         "data": {
           "verificationToken": null,
+          "verificationTokenCreatedAt": null,
           "verified": true,
           "verifiedAt": Any<Date>,
         },
@@ -77,7 +81,7 @@ describe('callback new email', () => {
 
   it('does not update verification for already existing verified email', async () => {
     const { create, update } = mockExistingEmails([
-      { id: 'existing', email: 'existing@test', verified: true, verificationToken: null, isDefault: true }
+      { id: 'existing', email: 'existing@test', verified: true, verificationToken: null, verificationTokenCreatedAt: null, isDefault: true }
     ]);
 
     await handleNewEmail('user', { email: 'existing@test', emailVerified: false });
@@ -98,7 +102,7 @@ describe('callback new email', () => {
 
   it('sends verification email for existing unverified email', async () => {
     const { create, update } = mockExistingEmails([
-      { id: 'existing', email: 'existing@test', verified: false, verificationToken: null, isDefault: true }
+      { id: 'existing', email: 'existing@test', verified: false, verificationToken: null, verificationTokenCreatedAt: null, isDefault: true }
     ]);
 
     await handleNewEmail('user', { email: 'existing@test', emailVerified: false });
@@ -110,7 +114,19 @@ describe('callback new email', () => {
 
   it('does not send verification email for existing unverified email with pending verification', async () => {
     const { create, update } = mockExistingEmails([
-      { id: 'existing', email: 'existing@test', verified: false, verificationToken: 'token', isDefault: true }
+      { id: 'existing', email: 'existing@test', verified: false, verificationToken: 'hash', verificationTokenCreatedAt: new Date(), isDefault: true }
+    ]);
+
+    await handleNewEmail('user', { email: 'existing@test', emailVerified: false });
+
+    expect(create).not.toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(sendEmailVerificationMail).not.toHaveBeenCalled();
+  });
+
+  it('does not send verification email for existing unverified email with expired verification', async () => {
+    const { create, update } = mockExistingEmails([
+      { id: 'existing', email: 'existing@test', verified: false, verificationToken: 'hash', verificationTokenCreatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000), isDefault: true }
     ]);
 
     await handleNewEmail('user', { email: 'existing@test', emailVerified: false });
@@ -122,7 +138,7 @@ describe('callback new email', () => {
 
 });
 
-function mockExistingEmails(emails: (Pick<UserEmail, 'id' | 'email' | 'verified' | 'verificationToken'> & { isDefault?: boolean })[]) {
+function mockExistingEmails(emails: (Pick<UserEmail, 'id' | 'email' | 'verified' | 'verificationToken' | 'verificationTokenCreatedAt'> & { isDefault?: boolean })[]) {
   vi.resetAllMocks();
 
   dbMock.userEmail.create.mockResolvedValue({ id: 'new' } as never);

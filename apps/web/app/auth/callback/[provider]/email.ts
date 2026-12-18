@@ -34,10 +34,11 @@ export async function handleNewEmail(userId: string, profile: Pick<ProviderProfi
       // the provider says its verified, update in db
       await db.userEmail.update({
         where: { userId_email },
-        data: { verified: true, verificationToken: null, verifiedAt: new Date() }
+        data: { verified: true, verificationToken: null, verificationTokenCreatedAt: null, verifiedAt: new Date() }
       });
     } else if(!existingEmail.verificationToken) {
-      // we haven't send a verification email yet
+      // we haven't sent a verification email yet
+      // (expired verification mails are not sent again automatically, the user can request a new one on their profile)
       after(() => sendEmailVerificationMail(existingEmail.id));
     }
   } else if(!existingEmail) {
