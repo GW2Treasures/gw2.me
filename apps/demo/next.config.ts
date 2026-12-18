@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
 
   cacheComponents: true,
 
+  experimental: {
+    agentUpgrade: false,
+  },
+
   // eslint-disable-next-line require-await
   headers: async () => [
     {

@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@gw2treasures/ui'],
   output: 'standalone',
 
+  experimental: {
+    agentUpgrade: false,
+  },
+
   // eslint-disable-next-line require-await
   redirects: async () => [
     { source: '/dev/docs/register-app', destination: '/dev/docs/manage-apps', permanent: true },
