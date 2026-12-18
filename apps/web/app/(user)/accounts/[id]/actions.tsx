@@ -115,7 +115,7 @@ export const shareAccount = createAction(async function shareAccount(_, formData
     const accountsLink = getUrl('/accounts').toString();
 
     after(() => sendMail(
-      'Invitation for ' + account.accountName,
+      `${owner.name} wants to share their Guild Wars 2 account ${account.accountName} with you`,
       email,
       <AccountShareInvitation username={user.name} accountName={account.accountName} owner={owner.name} accountsLink={accountsLink}/>
     ));

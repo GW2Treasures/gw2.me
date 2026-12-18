@@ -24,41 +24,24 @@ export default function VerifyEmailMail({
         Please confirm that this address belongs to you:
       </Text>
 
-      <Button href={verifyLink} style={buttonStyle}>Verify email address</Button>
+      <Button href={verifyLink} style={styles.button}>Verify email address</Button>
 
       <Text style={styles.text}>
         You will need to be logged in to your gw2.me account <b>{username}</b> to confirm the verification.
-        This link expires in {expiresInHours} hours. After that, you can request a new link on your <Link href={profileLink}>gw2.me profile</Link>.
+        This link expires in {expiresInHours} hours. After that, you can request a new link on your <Link href={profileLink} style={styles.link}>gw2.me profile</Link>.
       </Text>
 
-      <Text style={mutedTextStyle}>
+      <Text style={styles.mutedText}>
         If the button does not work, copy this link into your browser:<br/>
-        <Link href={verifyLink} style={{ wordBreak: 'break-all' }}>{verifyLink}</Link>
+        <Link href={verifyLink} style={{ ...styles.link, wordBreak: 'break-all' }}>{verifyLink}</Link>
       </Text>
 
-      <Hr style={{ borderColor: '#ddd', margin: '24px 0 8px' }}/>
+      <Hr style={styles.divider}/>
 
-      <Text style={mutedTextStyle}>
+      <Text style={styles.mutedText}>
         If you did not add this email address to gw2.me, you can safely ignore this email.
         The address will not be verified and no further action is required.
       </Text>
     </Template>
   );
 }
-
-const buttonStyle = {
-  ...styles.text,
-  backgroundColor: '#b7000d',
-  color: '#fff',
-  borderRadius: 2,
-  padding: '12px 20px',
-  fontWeight: 600,
-  textDecoration: 'none',
-  display: 'inline-block',
-};
-
-const mutedTextStyle = {
-  ...styles.text,
-  fontSize: 14,
-  color: '#666',
-};
