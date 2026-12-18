@@ -70,9 +70,10 @@ export default async function ProfilePage() {
           <Emails.Column id="default" title="Default">{({ isDefaultForUserId }) => isDefaultForUserId && <Icon icon="checkmark"/>}</Emails.Column>
           <Emails.Column id="verified" title="Verified">{({ verified }) => verified && <Icon icon="checkmark"/>}</Emails.Column>
           <Emails.Column small title="Actions" id="actions">
-            {({ id, isDefaultForUserId }) => (
+            {({ id, isDefaultForUserId, verified }) => (
               <FlexRow>
                 <Button icon="checkmark" disabled={!!isDefaultForUserId} type="submit" name="default" value={id}>Set as default</Button>
+                {!verified && (<Button icon="mail" type="submit" name="resend" value={id}>Resend verification</Button>)}
               </FlexRow>
             )}
           </Emails.Column>

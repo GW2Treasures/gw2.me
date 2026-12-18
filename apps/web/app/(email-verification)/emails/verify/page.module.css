@@ -1,0 +1,17 @@
+.buttons {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 2px solid var(--color-border);
+  padding-top: 16px;
+}
+
+.button.button {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+/* don't stretch the label, so icon and label are centered together */
+.button.button > span {
+  flex: 0 1 auto;
+}

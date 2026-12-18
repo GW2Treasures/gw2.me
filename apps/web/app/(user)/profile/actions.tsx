@@ -7,6 +7,7 @@ import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { SignalPasskeys } from '@/components/Passkey/SignalPasskeys';
+import { resendEmailVerificationMail } from '@/lib/mail/email-verification';
 
 // setup regex to test username
 const usernameRegex = /^[a-z0-9._-]{2,32}$/i;
@@ -77,6 +78,12 @@ export const updateEmails = createAction(async (_, formData) => {
 
       throw e;
     }
+  }
+
+  const resendEmailId = getFormDataString(formData, 'resend');
+
+  if(resendEmailId) {
+    return resendEmailVerificationMail(session.userId, { id: resendEmailId });
   }
 
   revalidatePath('/profile');
