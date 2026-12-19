@@ -19,6 +19,12 @@ describe('login state cookie', () => {
     expect(parseLoginStateCookie(loginStateCookie('abc', undefined).value)).toEqual({ returnTo: undefined });
   });
 
+  it('drops returnTo values that are not same-origin paths', () => {
+    expect(parseLoginStateCookie(JSON.stringify({ returnTo: 'https://evil.example' }))).toEqual({ returnTo: undefined });
+    expect(parseLoginStateCookie(JSON.stringify({ returnTo: '//evil.example' }))).toEqual({ returnTo: undefined });
+    expect(parseLoginStateCookie(JSON.stringify({ returnTo: 42 }))).toEqual({ returnTo: undefined });
+  });
+
   it('rejects missing or invalid values', () => {
     expect(parseLoginStateCookie(undefined)).toBeUndefined();
     expect(parseLoginStateCookie('')).toBeUndefined();

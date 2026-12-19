@@ -12,6 +12,7 @@ import { redirect } from 'next/navigation';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { getFormDataString } from '@/lib/form-data';
 import { loginStateCookie } from '@/lib/cookie';
+import { getSafeReturnTo } from '@/lib/return-to';
 
 export interface LoginOptions {
   returnTo?: string,
@@ -49,8 +50,8 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   const state = randomBytes(16).toString('base64url');
 
   // bind the state to this browser (prevents login CSRF) and remember where to return to after login
-  // TODO: update returnTo to only handle trusted urls (encode it? JWT?)
-  (await cookies()).set(loginStateCookie(state, options.returnTo));
+  // `options` are bound action arguments sent by the client, so only allow same-origin paths for `returnTo`
+  (await cookies()).set(loginStateCookie(state, getSafeReturnTo(options.returnTo)));
 
   // generate PKCE verifier and challenge
   const pkce = providerConfig.supportsPKCE ? generatePKCEParameters() : undefined;
