@@ -28,7 +28,6 @@ export type TokenType = 'Bearer' | 'DPoP';
 
 export interface AuthTokenParams {
   code: string,
-  token_type?: TokenType,
   redirect_uri: string,
   code_verifier?: string,
   dpop?: DPoPCallback,
@@ -36,7 +35,6 @@ export interface AuthTokenParams {
 
 export interface RefreshTokenParams {
   refresh_token: string,
-  refresh_token_type?: TokenType,
   dpop?: DPoPCallback,
 }
 
@@ -169,7 +167,7 @@ export class Gw2MeClient {
    * Exchanges an authorization code for an access token.
    * @see https://gw2.me/dev/docs/access-tokens#access-token
    */
-  async getAccessToken({ code, token_type, redirect_uri, code_verifier, dpop }: AuthTokenParams): Promise<TokenResponse> {
+  async getAccessToken({ code, redirect_uri, code_verifier, dpop }: AuthTokenParams): Promise<TokenResponse> {
     const data = new URLSearchParams({
       grant_type: 'authorization_code',
       code, client_id: this.#client.client_id, redirect_uri,
@@ -191,7 +189,6 @@ export class Gw2MeClient {
       headers.DPoP = await dpop({
         htm: 'POST',
         htu: url.toString(),
-        accessToken: token_type === 'DPoP' ? code : undefined,
       });
     }
 
@@ -209,7 +206,7 @@ export class Gw2MeClient {
    * Use a refresh token to get a new access token.
    * @see https://gw2.me/dev/docs/refresh-tokens
    */
-  async refreshToken({ refresh_token, refresh_token_type, dpop }: RefreshTokenParams): Promise<TokenResponse> {
+  async refreshToken({ refresh_token, dpop }: RefreshTokenParams): Promise<TokenResponse> {
     const data = new URLSearchParams({
       grant_type: 'refresh_token',
       refresh_token, client_id: this.#client.client_id,
@@ -229,8 +226,6 @@ export class Gw2MeClient {
       headers.DPoP = await dpop({
         htm: 'POST',
         htu: url.toString(),
-        // public clients have their refresh token DPoP bound, confidential clients not, as the secret is used proof of possession
-        accessToken: refresh_token_type === 'DPoP' ? refresh_token : undefined,
       });
     }
 
