@@ -53,7 +53,7 @@ export const ProviderIcon: FC<ProviderIconProps> = ({ provider, className }) => 
 
 export const DiscordIcon: FC<{ className?: string }> = function DiscordIcon({ className }) {
   return (
-    <Image className={className} alt="" src={discordIcon} width={16} height={16}/>
+    <Image className={className} alt="" src={discordIcon} width={16} height={16} style={{ objectFit: 'contain' }}/>
   );
 };
 
@@ -61,7 +61,7 @@ export const GitHubIcon: FC<{ className?: string }> = function GithubIcon({ clas
   return (
     <picture className={className} style={{ lineHeight: 1 }}>
       <source srcSet={githubDarkIcon.src} media="(prefers-color-scheme: dark)"/>
-      <Image src={githubLightIcon} alt="" width={16} height={16}/>
+      <Image src={githubLightIcon} alt="" width={16} height={16} style={{ objectFit: 'contain' }}/>
     </picture>
   );
 };
@@ -70,14 +70,14 @@ export const SteamIcon: FC<{ className?: string }> = function SteamIcon({ classN
   return (
     <picture className={className} style={{ lineHeight: 1 }}>
       <source srcSet={steamDarkIcon.src} media="(prefers-color-scheme: dark)"/>
-      <Image src={steamLightIcon} alt="" width={16} height={16}/>
+      <Image src={steamLightIcon} alt="" width={16} height={16} style={{ objectFit: 'contain' }}/>
     </picture>
   );
 };
 
 export const GoogleIcon: FC<{ className?: string }> = function GoogleIcon({ className }) {
   return (
-    <Image src={googleIcon} alt="" width={16} height={16} className={className}/>
+    <Image src={googleIcon} alt="" width={16} height={16} className={className} style={{ objectFit: 'contain' }}/>
   );
 };
 
