@@ -64,7 +64,7 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       }
 
       const dpop = proof
-        ? await checkProof(proof, { htm: 'POST', htu: url, accessToken: authorization.dpopJkt ? authorization.token : undefined }, authorization.dpopJkt)
+        ? await checkProof(proof, { htm: 'POST', htu: url }, authorization.dpopJkt)
         : undefined;
 
 
@@ -134,7 +134,7 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       }
 
       const dpop = proof
-        ? await checkProof(proof, { htm: 'POST', htu: url, accessToken: refreshAuthorization.dpopJkt ? refreshAuthorization.token : undefined }, refreshAuthorization.dpopJkt)
+        ? await checkProof(proof, { htm: 'POST', htu: url }, refreshAuthorization.dpopJkt)
         : undefined;
 
       const { clientId, applicationId, userId, scope } = refreshAuthorization;

@@ -6,6 +6,8 @@ import { expiresAt } from '@/lib/date';
 import { Scope } from '@gw2me/client';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { OAuth2RequestHandlerProps } from '../request';
+import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { createHash, randomUUID } from 'node:crypto';
 
 type MockAuthorization = Authorization & { accounts: Pick<Account, 'id'>[] };
 
@@ -112,6 +114,61 @@ describe('/api/token', () => {
     });
 
 
+  });
+
+  describe('DPoP', () => {
+    async function dpopKey() {
+      const { publicKey, privateKey } = await generateKeyPair('ES256');
+      const jwk = await exportJWK(publicKey);
+      const jkt = await calculateJwkThumbprint(jwk, 'sha256');
+
+      const proof = (claims: Record<string, unknown> = {}) => new SignJWT({ htm: 'POST', htu: 'https://gw2.me/api/token', jti: randomUUID(), ...claims })
+        .setProtectedHeader({ alg: 'ES256', typ: 'dpop+jwt', jwk })
+        .setIssuedAt()
+        .sign(privateKey);
+
+      return { jkt, proof };
+    }
+
+    const dpopRequest = (proof: string): OAuth2RequestHandlerProps => ({
+      ...request({ grant_type: 'authorization_code', code: 'token', redirect_uri: '/redirect' }),
+      headers: new Headers({ DPoP: proof }),
+    });
+
+    it('accepts proof without ath for DPoP bound code (RFC 9449)', async () => {
+      const { jkt, proof } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, dpopJkt: jkt });
+      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
+
+      const response = await handleTokenRequest(dpopRequest(await proof()));
+      expect(response.token_type).toBe('DPoP');
+    });
+
+    it('rejects proof with ath (no access token is presented at the token endpoint)', async () => {
+      const { jkt, proof } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, dpopJkt: jkt });
+
+      const ath = createHash('sha256').update(mockAuthorization.token).digest('base64url');
+      await expect(handleTokenRequest(dpopRequest(await proof({ ath }))))
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'ath not allowed');
+    });
+
+    it('requires proof for DPoP bound code', async () => {
+      const { jkt } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, dpopJkt: jkt });
+
+      await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'token', redirect_uri: '/redirect' })))
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP proof required');
+    });
+
+    it('rejects proof signed by a different key', async () => {
+      const { jkt } = await dpopKey();
+      const { proof } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, dpopJkt: jkt });
+
+      await expect(handleTokenRequest(dpopRequest(await proof())))
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP public key mismatch');
+    });
   });
 
   describe('PKCE challenge', () => {

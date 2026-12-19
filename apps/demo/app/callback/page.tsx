@@ -10,7 +10,6 @@ async function getToken(code: string, isDPoP: boolean) {
 
   return gw2me.getAccessToken({
     code,
-    token_type: isDPoP ? 'DPoP' : 'Bearer',
     code_verifier,
     redirect_uri: await getCallback(isDPoP),
     dpop: isDPoP ? createDPoPJwt : undefined,
