@@ -34,7 +34,8 @@ const challenges = (response: Response) => response.headers.get('WWW-Authenticat
 
 describe('withAuthorization', () => {
   const handler = withAuthorization([Scope.Identify])(() => Promise.resolve(NextResponse.json({ ok: true })));
-  const emailHandler = withAuthorization({ oneOf: [Scope.Email, Scope.GW2_Account] })(() => Promise.resolve(NextResponse.json({ ok: true })));
+  const emailHandler = withAuthorization([Scope.Identify, Scope.Email])(() => Promise.resolve(NextResponse.json({ ok: true })));
+  const oneOfHandler = withAuthorization({ oneOf: [Scope.Email, Scope.GW2_Account] })(() => Promise.resolve(NextResponse.json({ ok: true })));
 
   beforeAll(() => { vi.stubEnv('BASE_URL', 'https://gw2.me'); });
 
@@ -55,12 +56,24 @@ describe('withAuthorization', () => {
     expect(await response.json()).not.toHaveProperty('error');
   });
 
-  it('returns 400 invalid_request for malformed authorization', async () => {
+  it('accepts the authentication scheme case-insensitively', async () => {
+    const response = await handler(request({ Authorization: 'bearer token' }), {});
+    expect(response.status).toBe(200);
+  });
+
+  it('returns 401 without error code for unsupported authentication schemes', async () => {
+    const response = await handler(request({ Authorization: 'Basic dGVzdDp0ZXN0' }), {});
+
+    expect(response.status).toBe(401);
+    expect(challenges(response)).toBe('Bearer, DPoP algs="ES256"');
+    expect(await response.json()).not.toHaveProperty('error');
+  });
+
+  it('returns 400 invalid_request if the token is missing', async () => {
     const response = await handler(request({ Authorization: 'Bearer' }), {});
 
     expect(response.status).toBe(400);
-    expect(challenges(response)).toMatch(/^Bearer error="invalid_request"/);
-    expect(challenges(response)).toMatch(/DPoP algs="ES256", error="invalid_request"/);
+    expect(challenges(response)).toBe('Bearer error="invalid_request", error_description="Invalid authorization"');
   });
 
   it('returns 401 invalid_token for unknown or expired tokens', async () => {
@@ -76,8 +89,15 @@ describe('withAuthorization', () => {
     const response = await emailHandler(request({ Authorization: 'Bearer token' }), {});
 
     expect(response.status).toBe(403);
-    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", scope="${Scope.Email} ${Scope.GW2_Account}"`);
+    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", scope="${Scope.Identify} ${Scope.Email}"`);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.insufficient_scope });
+  });
+
+  it('does not list alternative (oneOf) scopes as required', async () => {
+    const response = await oneOfHandler(request({ Authorization: 'Bearer token' }), {});
+
+    expect(response.status).toBe(403);
+    expect(challenges(response)).toBe('Bearer error="insufficient_scope", error_description="Missing scopes to access this API"');
   });
 
   it('returns 401 invalid_token if a bearer token is sent as DPoP', async () => {

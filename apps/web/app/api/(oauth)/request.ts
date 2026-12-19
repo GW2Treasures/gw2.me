@@ -54,7 +54,7 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       if(error instanceof OAuth2Error) {
         return NextResponse.json(
           { error: error.code, error_description: error.description },
-          { status: getOAuth2ErrorStatus(error), headers: { ...responseHeaders(request), ...errorHeaders(error) }}
+          { status: getStatus(error, request), headers: { ...responseHeaders(request), ...errorHeaders(error, request) }}
         );
       }
 
@@ -75,12 +75,21 @@ export function handleOptionsRequest() {
 }
 
 /**
- * RFC 6749 §5.2: `invalid_client` may use 401 to indicate the supported authentication schemes,
- * and MUST if the client tried to authenticate using the `Authorization` header.
- * A 401 response always has to include `WWW-Authenticate` (RFC 9110 §15.5.2).
+ * RFC 6749 §5.2: `invalid_client` MUST use 401 if the client tried to authenticate using the `Authorization` header.
+ * Otherwise 400 is used, unless the error sets `httpStatus` (for example confidential clients without credentials).
+ * This avoids sending a `Basic` challenge to clients that don't use HTTP authentication (like public clients in browsers).
  */
-function errorHeaders(error: OAuth2Error): Record<string, string> {
-  return getOAuth2ErrorStatus(error) === 401
+function getStatus(error: OAuth2Error, request: NextRequest): number {
+  if(error.code === OAuth2ErrorCode.invalid_client && error.httpStatus === undefined) {
+    return request.headers.has('Authorization') ? 401 : 400;
+  }
+
+  return getOAuth2ErrorStatus(error);
+}
+
+/** A 401 response always has to include `WWW-Authenticate` (RFC 9110 §15.5.2) */
+function errorHeaders(error: OAuth2Error, request: NextRequest): Record<string, string> {
+  return getStatus(error, request) === 401
     ? { 'WWW-Authenticate': 'Basic realm="gw2.me", charset="UTF-8"' }
     : {};
 }

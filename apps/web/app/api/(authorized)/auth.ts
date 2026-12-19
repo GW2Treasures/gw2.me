@@ -28,10 +28,16 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
         }
 
         // verify that header is "Bearer <token>" or "DPoP <token>"
-        const [tokenType, token] = auth.split(' ');
+        const [scheme, token] = auth.split(' ');
+        const tokenType = parseTokenType(scheme);
 
-        if((tokenType !== 'Bearer' && tokenType !== 'DPoP') || !token) {
-          throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_request, { description: 'Invalid authorization' });
+        // RFC 6750 §3.1: unsupported authentication schemes are handled like missing credentials
+        if(!tokenType) {
+          throw new OAuth2MissingAuthorizationError();
+        }
+
+        if(!token) {
+          throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_request, { schema: tokenType, description: 'Invalid authorization' });
         }
 
         // find authorization in db
@@ -114,15 +120,21 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
   };
 }
 
-/** The scopes listed in the `scope` attribute of an `insufficient_scope` challenge */
-function requiredScopes(condition: undefined | Scope[] | { every?: Scope[], oneOf?: Scope[] }): string | undefined {
-  if(!condition) {
-    return undefined;
+/** Authentication schemes are case-insensitive (RFC 9110 §11.1) */
+function parseTokenType(scheme: string): 'Bearer' | 'DPoP' | undefined {
+  switch(scheme.toLowerCase()) {
+    case 'bearer': return 'Bearer';
+    case 'dpop': return 'DPoP';
+    default: return undefined;
   }
+}
 
-  const scopes = Array.isArray(condition)
-    ? condition
-    : [...condition.every ?? [], ...condition.oneOf ?? []];
+/**
+ * The scopes listed in the `scope` attribute of an `insufficient_scope` challenge.
+ * Only includes scopes that are always required, `oneOf` scopes are alternatives and not all of them are required.
+ */
+function requiredScopes(condition: undefined | Scope[] | { every?: Scope[], oneOf?: Scope[] }): string | undefined {
+  const scopes = Array.isArray(condition) ? condition : condition?.every ?? [];
 
   return scopes.length > 0 ? scopes.join(' ') : undefined;
 }

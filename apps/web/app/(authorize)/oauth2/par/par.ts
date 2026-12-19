@@ -25,7 +25,7 @@ export async function handleParRequest({ params, requestAuthorization, headers, 
 
     // ensure jkt of the DPoP proof matches dpop_jkt if provided
     if(params.dpop_jkt !== undefined && params.dpop_jkt !== dpop.jkt) {
-      throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'dpop_jkt and the DPoP header must match if using both' });
+      throw new OAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, { description: 'dpop_jkt and the DPoP header must match if using both' });
     }
 
     // bind the auth request to the public key used in the DPoP proof

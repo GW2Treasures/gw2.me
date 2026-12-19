@@ -38,7 +38,7 @@ export async function getRequestAuthorization(
     assert(client, OAuth2ErrorCode.invalid_client, 'Invalid client_id');
 
     // since no authentication was provided, this has to be a public client
-    assert(client.type === ClientType.Public, OAuth2ErrorCode.invalid_client, 'Missing authorization for confidential client');
+    assert(client.type === ClientType.Public, OAuth2ErrorCode.invalid_client, { description: 'Missing authorization for confidential client', httpStatus: 401 });
 
     // public client, all is good :)
     return { method: 'none', client_id, client };
@@ -56,8 +56,10 @@ export async function getRequestAuthorization(
       let client_secret: string;
 
       if(method === 'client_secret_basic') {
-        const [basic, encoded] = authHeader!.split(' ', 2);
-        assert(basic === 'Basic', OAuth2ErrorCode.invalid_client, 'Only "Basic" authorization is supported using the Authorization header');
+        const [scheme, encoded] = authHeader!.split(' ', 2);
+        // authentication schemes are case-insensitive (RFC 9110 §11.1)
+        assert(scheme.toLowerCase() === 'basic', OAuth2ErrorCode.invalid_client, 'Only "Basic" authorization is supported using the Authorization header');
+        assert(encoded, OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
         const decoded = Buffer.from(encoded, 'base64').toString();
         assert(decoded.includes(':'), OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');

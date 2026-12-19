@@ -1,4 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { randomUUID } from 'node:crypto';
 import { dbMock } from '@/lib/db.mock';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { Client, ClientType } from '@gw2me/database';
@@ -52,4 +54,34 @@ describe('PAR', () => {
   it('returns invalid_request for unregistered redirect_uri', () =>
     expect(handleParRequest(request({ redirect_uri: 'https://evil.example/callback' })))
       .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'unregistered redirect_uri'));
+});
+
+describe('PAR with DPoP', () => {
+  beforeEach(() => {
+    dbMock.client.findUnique.mockResolvedValue({ ...client, application: {}} as never);
+  });
+
+  async function dpopProof() {
+    const { publicKey, privateKey } = await generateKeyPair('ES256');
+    const jwk = await exportJWK(publicKey);
+
+    return new SignJWT({ htm: 'POST', htu: 'https://gw2.me/oauth2/par', jti: randomUUID() })
+      .setProtectedHeader({ alg: 'ES256', typ: 'dpop+jwt', jwk })
+      .setIssuedAt()
+      .sign(privateKey);
+  }
+
+  const dpopRequest = (proof: string, params: Record<string, string> = {}): OAuth2RequestHandlerProps => ({
+    ...request(params),
+    headers: new Headers({ DPoP: proof }),
+  });
+
+  it('returns invalid_dpop_proof if dpop_jkt does not match the DPoP proof', async () => {
+    await expect(handleParRequest(dpopRequest(await dpopProof(), { dpop_jkt: 'other-jkt' })))
+      .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'dpop_jkt and the DPoP header must match if using both');
+  });
+
+  it('returns invalid_dpop_proof for invalid proofs', async () => {
+    await expect(handleParRequest(dpopRequest('invalid'))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof);
+  });
 });
