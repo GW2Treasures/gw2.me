@@ -8,6 +8,10 @@ import { getSession } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { SignalPasskeys } from '@/components/Passkey/SignalPasskeys';
 import { resendEmailVerificationMail } from '@/lib/mail/email-verification';
+import { accessCookie } from '@/lib/cookie';
+import { createSessionJwt } from '@/lib/session-jwt';
+import { cookies } from 'next/headers';
+import { sessionValidWhere } from '@/lib/session-expiry';
 
 // setup regex to test username
 const usernameRegex = /^[a-z0-9._-]{2,32}$/i;
@@ -38,11 +42,31 @@ export const updateSettings = createAction(async (_, formData) => {
     return { error: 'Invalid username. The username is already taken.' };
   }
 
+  // a new session JWT is issued below, so make sure the session wasn't revoked in the meantime
+  // (otherwise renaming could keep a revoked session alive)
+  const validSession = await db.userSession.findFirst({
+    where: { id: session.id, userId: session.userId, ...sessionValidWhere(new Date()) },
+    select: { id: true }
+  });
+
+  if(!validSession) {
+    return { error: 'Not logged in' };
+  }
+
   // save
   await db.user.update({
     where: { id: session.userId },
     data: { name: username }
   });
+
+  // the session JWT contains the name, so issue a new one. Other sessions of this user get the new name on their next refresh.
+  (await cookies()).set(accessCookie(await createSessionJwt({
+    id: session.id,
+    userId: session.userId,
+    userName: username,
+    providerType: session.providerType,
+    providerAccountId: session.providerAccountId,
+  })));
 
   revalidatePath('/profile');
   return {

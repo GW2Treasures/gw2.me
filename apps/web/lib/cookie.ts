@@ -2,20 +2,30 @@ import { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 import { createJwt } from './jwt';
 import { LoginError } from '@/app/login/form';
 import { getBaseUrl } from './url';
+import { SESSION_JWT_LIFETIME } from './session-jwt';
 
 /** Cookies are scoped to the hostname of the configured `BASE_URL`. */
 function cookieDomain(): string {
   return getBaseUrl().hostname;
 }
 
+/** Holds the session refresh token */
 export const SessionCookieName = 'gw2me-session';
+/** Holds the short-lived session JWT */
+export const AccessCookieName = 'gw2me-access';
 export const UserCookieName = 'gw2me-user';
 export const LoginErrorCookieName = 'gw2me-login-error';
 
-export function authCookie(sessionId: string): ResponseCookie {
+type CookieAttributes = Omit<ResponseCookie, 'value' | 'expires' | 'maxAge'>;
+
+/**
+ * Attributes shared by the session cookies (`gw2me-session` and `gw2me-access`).
+ * Deleting a cookie only works with the same `Domain` and `Path`, so always use these to delete them.
+ * With DBSC, `gw2me-access` is the bound cookie and is matched by these attributes, so don't change them lightly.
+ */
+function sessionCookieAttributes(name: typeof SessionCookieName | typeof AccessCookieName): CookieAttributes {
   return {
-    name: SessionCookieName,
-    value: sessionId,
+    name,
 
     domain: cookieDomain(),
     // SameSite=none is required for FedCM (see https://github.com/fedidcg/FedCM/issues/587)
@@ -25,6 +35,34 @@ export function authCookie(sessionId: string): ResponseCookie {
     path: '/',
     secure: true,
   };
+}
+
+/** The refresh token cookie, expires together with the session */
+export function authCookie(refreshToken: string, expires: Date): ResponseCookie {
+  return {
+    ...sessionCookieAttributes(SessionCookieName),
+    value: refreshToken,
+    expires,
+  };
+}
+
+/** The access cookie holding the session JWT, expires together with the JWT */
+export function accessCookie(sessionJwt: string): ResponseCookie {
+  return {
+    ...sessionCookieAttributes(AccessCookieName),
+    value: sessionJwt,
+    maxAge: SESSION_JWT_LIFETIME,
+  };
+}
+
+interface DeletableCookies {
+  delete(options: CookieAttributes): unknown,
+}
+
+/** Delete both session cookies */
+export function deleteSessionCookies(cookieStore: DeletableCookies) {
+  cookieStore.delete(sessionCookieAttributes(SessionCookieName));
+  cookieStore.delete(sessionCookieAttributes(AccessCookieName));
 }
 
 export async function userCookie(userId: string): Promise<ResponseCookie> {

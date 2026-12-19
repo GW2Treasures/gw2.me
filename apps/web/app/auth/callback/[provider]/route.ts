@@ -1,6 +1,7 @@
-import { LoginErrorCookieName, authCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
+import { LoginErrorCookieName, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
+import { createSession } from '@/lib/session-create';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
 import { providers } from '@/app/auth/providers';
 import { LoginError } from '@/app/login/form';
@@ -165,26 +166,23 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     }
 
     // replace the existing session with a new one, so a session id is never reused across logins
+    // use deleteMany so this doesn't fail if the session was already deleted (e.g. revoked)
     if(existingSession) {
-      await db.userSession.delete({ where: { id: existingSession.id }});
+      await db.userSession.deleteMany({ where: { id: existingSession.id }});
     }
 
     // parse user-agent to set session name
     const { browser, os } = userAgent(request);
     const sessionName = browser && os ? `${browser.name} on ${os.name}` : 'Session';
 
-    // create a new session
-    const session = await db.userSession.create({
-      data: {
-        info: sessionName,
-        userId,
-        providerType: providerId.provider,
-        providerAccountId: providerId.providerAccountId
-      }
+    // create a new session (sets the session cookies)
+    await createSession({
+      info: sessionName,
+      userId,
+      providerType: providerId.provider,
+      providerAccountId: providerId.providerAccountId
     });
 
-    // set session cookie
-    cookieStore.set(authCookie(session.id));
     cookieStore.set(await userCookie(userId));
     cookieStore.delete(LoginErrorCookieName);
 

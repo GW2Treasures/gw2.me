@@ -20,7 +20,8 @@ import { cookies, headers } from 'next/headers';
 import { getPreviousUser } from '@/app/login/form';
 import { Passkey, UserProviderType } from '@gw2me/database';
 import { revalidatePath } from 'next/cache';
-import { LoginErrorCookieName, authCookie, userCookie } from '@/lib/cookie';
+import { LoginErrorCookieName, userCookie } from '@/lib/cookie';
+import { createSession } from '@/lib/session-create';
 import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
 import { getRelyingParty } from './utils.server';
@@ -113,7 +114,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   const passkeyDisplayName = (registration.clientExtensionResults.credProps as { authenticatorDisplayName?: string })?.authenticatorDisplayName
     ?? aaguids[verification.registrationInfo.aaguid];
 
-  let session: { id: string, userId: string };
+  let existingUserId: string | undefined;
   if(params.type === 'add') {
     const currentSession = await getSession();
 
@@ -130,53 +131,60 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
       throw new Error('Internal Server Error', { cause: 'WebAuthn user ID mismatch' });
     }
 
-    session = currentSession;
+    existingUserId = currentSession.userId;
   } else {
     const invalidUsernameRegex = /[^a-z0-9._-]/i;
     if(invalidUsernameRegex.test(params.username)) {
       throw new Error('Invalid username');
     }
-
-    // create user and new session
-    session = await db.userSession.create({
-      data: {
-        info: sessionDisplayName ?? 'Session',
-        user: { create: { name: params.username, webAuthnUserId }},
-      },
-      select: { id: true, userId: true }
-    });
-
-    const cookieStore = await cookies();
-    cookieStore.set(authCookie(session.id));
-    cookieStore.set(await userCookie(session.userId));
-    cookieStore.delete(LoginErrorCookieName);
   }
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
 
-  await db.userProvider.create({
-    data: {
-      displayName: passkeyDisplayName ?? sessionDisplayName ?? 'New Passkey',
-      provider: 'passkey',
-      providerAccountId: credential.id,
-      userId: session.userId,
-      usedAt: new Date(),
-      passkeyId: credential.id,
-      passkey: {
-        create: {
-          webAuthnUserId,
-          publicKey: credential.publicKey,
-          counter: credential.counter,
-          deviceType: credentialDeviceType,
-          backedUp: credentialBackedUp,
-          transports: credential.transports,
-          userId: session.userId,
-        }
-      },
-      // if this is a new user, connect the created session to the provider
-      sessions: params.type === 'new' ? { connect: { id: session.id }} : undefined
-    }
+  // create the user (if new) and the passkey in one transaction, so a failed registration doesn't leave a user without login behind
+  const userId = await db.$transaction(async (tx) => {
+    const userId = params.type === 'new'
+      ? (await tx.user.create({ data: { name: params.username, webAuthnUserId }, select: { id: true }})).id
+      : existingUserId!;
+
+    await tx.userProvider.create({
+      data: {
+        displayName: passkeyDisplayName ?? sessionDisplayName ?? 'New Passkey',
+        provider: 'passkey',
+        providerAccountId: credential.id,
+        userId,
+        usedAt: new Date(),
+        passkeyId: credential.id,
+        passkey: {
+          create: {
+            webAuthnUserId,
+            publicKey: credential.publicKey,
+            counter: credential.counter,
+            deviceType: credentialDeviceType,
+            backedUp: credentialBackedUp,
+            transports: credential.transports,
+            userId,
+          }
+        },
+      }
+    });
+
+    return userId;
   });
+
+  // if this is a new user, login with the new passkey
+  if(params.type === 'new') {
+    await createSession({
+      info: sessionDisplayName ?? 'Session',
+      userId,
+      providerType: UserProviderType.passkey,
+      providerAccountId: credential.id,
+    });
+
+    const cookieStore = await cookies();
+    cookieStore.set(await userCookie(userId));
+    cookieStore.delete(LoginErrorCookieName);
+  }
 
   revalidatePath('/providers');
   // redirect
@@ -246,19 +254,15 @@ export async function submitAuthentication(challengeJwt: string, authentication:
   const { browser, os } = userAgent({ headers: await headers() });
   const sessionName = browser && os ? `${browser.name} on ${os.name}` : 'Session';
 
-  // create a new session
-  const session = await db.userSession.create({
-    data: {
-      info: sessionName,
-      userId: passkey.userId,
-      providerType: UserProviderType.passkey,
-      providerAccountId: passkey.id,
-    },
+  // create a new session (sets the session cookies)
+  await createSession({
+    info: sessionName,
+    userId: passkey.userId,
+    providerType: UserProviderType.passkey,
+    providerAccountId: passkey.id,
   });
 
-  // set session cookie
   const cookieStore = await cookies();
-  cookieStore.set(authCookie(session.id));
   cookieStore.set(await userCookie(passkey.userId));
   cookieStore.delete(LoginErrorCookieName);
 

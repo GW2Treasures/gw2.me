@@ -2,7 +2,8 @@
 
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/db';
-import { authCookie, loginErrorCookie, userCookie } from '@/lib/cookie';
+import { loginErrorCookie, userCookie } from '@/lib/cookie';
+import { createSession } from '@/lib/session-create';
 import { cookies } from 'next/headers';
 import { LoginError } from './form';
 
@@ -24,11 +25,7 @@ export async function devLogin(name: string) {
     update: {}
   });
 
-  const session = await db.userSession.create({
-    data: { info: 'Dev Login', userId },
-    select: { id: true }
-  });
+  await createSession({ info: 'Dev Login', userId });
 
-  cookieStore.set(authCookie(session.id));
   cookieStore.set(await userCookie(userId));
 }
