@@ -3,6 +3,7 @@ import { Scope, UserResponse } from '@gw2me/client';
 import { NextResponse } from 'next/server';
 import { OptionsHandler, withAuthorization } from '../auth';
 import { Authorization } from '@gw2me/database';
+import { ApiError, ApiErrorCode } from '../error';
 
 export const GET = withAuthorization([Scope.Identify])(
   async (authorization: Authorization) => {
@@ -12,7 +13,7 @@ export const GET = withAuthorization([Scope.Identify])(
     });
 
     if(!user) {
-      return NextResponse.json({ error: true }, { status: 404 });
+      throw new ApiError(ApiErrorCode.not_found, 'User not found');
     }
 
     // load email and settings
@@ -22,7 +23,7 @@ export const GET = withAuthorization([Scope.Identify])(
     });
 
     if(!grant) {
-      return NextResponse.json({ error: true }, { status: 404 });
+      throw new ApiError(ApiErrorCode.not_found, 'Application grant not found');
     }
 
     const { email, settings } = grant;

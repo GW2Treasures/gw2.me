@@ -7,6 +7,7 @@ import { Scope } from '@gw2me/client';
 import { Authorization, AuthorizationType } from '@gw2me/database';
 import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse } from 'next/server';
+import { ApiError } from './error';
 
 type AuthorizedRouteHandler<Context> =
  | ((authorization: Authorization) => Promise<Response>)
@@ -160,6 +161,13 @@ export function errorToResponse(error: unknown): NextResponse {
     return NextResponse.json(
       { error: error.code, error_description: error.description ?? 'Unknown error' },
       { status: getOAuth2ErrorStatus(error) }
+    );
+  }
+
+  if(error instanceof ApiError) {
+    return NextResponse.json(
+      { error: error.code, error_description: error.description },
+      { status: error.httpStatus }
     );
   }
 
