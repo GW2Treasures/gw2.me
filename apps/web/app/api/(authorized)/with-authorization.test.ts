@@ -1,0 +1,125 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest, NextResponse } from 'next/server';
+import { dbMock } from '@/lib/db.mock';
+import { OAuth2ErrorCode } from '@/lib/oauth/error';
+import { Scope } from '@gw2me/client';
+import { Authorization } from '@gw2me/database';
+import { withAuthorization } from './auth';
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...await importOriginal<typeof import('next/server')>(),
+  after: vi.fn((cb) => cb()),
+}));
+
+const authorization: Authorization = {
+  id: 'id',
+  clientId: 'client-id',
+  applicationId: 'app-id',
+  userId: 'user-id',
+  token: 'token',
+  type: 'AccessToken',
+  scope: [Scope.Identify],
+  dpopJkt: '',
+  codeChallenge: null,
+  redirectUri: null,
+  expiresAt: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  usedAt: null,
+};
+
+const request = (headers: Record<string, string> = {}) => new NextRequest('https://gw2.me/api/user', { headers });
+
+const challenges = (response: Response) => response.headers.get('WWW-Authenticate');
+
+describe('withAuthorization', () => {
+  const handler = withAuthorization([Scope.Identify])(() => Promise.resolve(NextResponse.json({ ok: true })));
+  const emailHandler = withAuthorization({ oneOf: [Scope.Email, Scope.GW2_Account] })(() => Promise.resolve(NextResponse.json({ ok: true })));
+
+  beforeAll(() => { vi.stubEnv('BASE_URL', 'https://gw2.me'); });
+
+  beforeEach(() => {
+    dbMock.authorization.findUnique.mockResolvedValue(authorization);
+  });
+
+  it('returns 200 for valid bearer token', async () => {
+    const response = await handler(request({ Authorization: 'Bearer token' }), {});
+    expect(response.status).toBe(200);
+  });
+
+  it('returns 401 without error code if credentials are missing', async () => {
+    const response = await handler(request(), {});
+
+    expect(response.status).toBe(401);
+    expect(challenges(response)).toBe('Bearer, DPoP algs="ES256"');
+    expect(await response.json()).not.toHaveProperty('error');
+  });
+
+  it('returns 400 invalid_request for malformed authorization', async () => {
+    const response = await handler(request({ Authorization: 'Bearer' }), {});
+
+    expect(response.status).toBe(400);
+    expect(challenges(response)).toMatch(/^Bearer error="invalid_request"/);
+    expect(challenges(response)).toMatch(/DPoP algs="ES256", error="invalid_request"/);
+  });
+
+  it('returns 401 invalid_token for unknown or expired tokens', async () => {
+    dbMock.authorization.findUnique.mockResolvedValue(null);
+    const response = await handler(request({ Authorization: 'Bearer unknown' }), {});
+
+    expect(response.status).toBe(401);
+    expect(challenges(response)).toBe('Bearer error="invalid_token", error_description="Invalid or expired access token"');
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_token });
+  });
+
+  it('returns 403 insufficient_scope with scope attribute for missing scopes', async () => {
+    const response = await emailHandler(request({ Authorization: 'Bearer token' }), {});
+
+    expect(response.status).toBe(403);
+    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", scope="${Scope.Email} ${Scope.GW2_Account}"`);
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.insufficient_scope });
+  });
+
+  it('returns 401 invalid_token if a bearer token is sent as DPoP', async () => {
+    const response = await handler(request({ Authorization: 'DPoP token' }), {});
+
+    expect(response.status).toBe(401);
+    expect(challenges(response)).toMatch(/^Bearer error="invalid_token"/);
+  });
+
+  describe('DPoP bound token', () => {
+    beforeEach(() => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...authorization, dpopJkt: 'jkt' });
+    });
+
+    it('returns 401 invalid_token if used as bearer token', async () => {
+      const response = await handler(request({ Authorization: 'Bearer token' }), {});
+
+      expect(response.status).toBe(401);
+      expect(challenges(response)).toMatch(/^DPoP algs="ES256", error="invalid_token"/);
+    });
+
+    it('returns 401 invalid_dpop_proof if the proof is missing', async () => {
+      const response = await handler(request({ Authorization: 'DPoP token' }), {});
+
+      expect(response.status).toBe(401);
+      expect(challenges(response)).toBe('DPoP algs="ES256", error="invalid_dpop_proof", error_description="Missing DPoP proof"');
+    });
+
+    it('returns 401 invalid_dpop_proof if the proof is invalid', async () => {
+      const response = await handler(request({ Authorization: 'DPoP token', DPoP: 'invalid' }), {});
+
+      expect(response.status).toBe(401);
+      expect(challenges(response)).toMatch(/^DPoP algs="ES256", error="invalid_dpop_proof"/);
+      expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_dpop_proof });
+    });
+  });
+
+  it('returns 500 for unexpected errors', async () => {
+    const failing = withAuthorization()(() => Promise.reject(new Error('boom')));
+    const response = await failing(request({ Authorization: 'Bearer token' }), {});
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.server_error });
+  });
+});

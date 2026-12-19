@@ -191,8 +191,9 @@ export function assertPKCECodeChallenge(codeChallenge: string | null, codeVerifi
   }
 
   // handle missing code verifier
+  // the grant can not be verified without the code_verifier, so this is invalid_grant like a failed verification (RFC 7636 §4.6)
   if(!codeVerifier) {
-    throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'code_verifier missing' });
+    throw new OAuth2Error(OAuth2ErrorCode.invalid_grant, { description: 'code_verifier missing' });
   }
 
   // parse stored challenge

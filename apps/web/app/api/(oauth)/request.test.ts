@@ -55,12 +55,12 @@ describe('handleRequest', () => {
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_request });
   });
 
-  it('returns 400 without WWW-Authenticate for invalid_client without Authorization header', async () => {
+  it('returns 401 with WWW-Authenticate for invalid_client without Authorization header', async () => {
     dbMock.client.findUnique.mockResolvedValue(null);
     const response = await ok(request({ client_id: 'unknown' }));
 
-    expect(response.status).toBe(400);
-    expect(response.headers.get('WWW-Authenticate')).toBeNull();
+    expect(response.status).toBe(401);
+    expect(response.headers.get('WWW-Authenticate')).toMatch(/^Basic realm="gw2.me"/);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_client });
   });
 
@@ -70,6 +70,15 @@ describe('handleRequest', () => {
 
     expect(response.status).toBe(401);
     expect(response.headers.get('WWW-Authenticate')).toMatch(/^Basic realm="gw2.me"/);
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_client });
+  });
+
+  it('returns 401 with WWW-Authenticate for confidential clients without credentials', async () => {
+    dbMock.client.findUnique.mockResolvedValue({ ...client, type: ClientType.Confidential });
+    const response = await ok(request({ client_id: client.id }));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get('WWW-Authenticate')).toMatch(/^Basic /);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_client });
   });
 

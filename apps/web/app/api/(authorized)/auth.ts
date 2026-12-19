@@ -1,8 +1,7 @@
 import { corsHeaders } from '@/lib/cors-header';
 import { db } from '@/lib/db';
-import { assert } from '@/lib/oauth/assert';
-import { checkProof } from '@/lib/oauth/dpop';
-import { errorToResponse, OAuth2AuthorizationError, OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
+import { checkProof, supportedDPoPAlgorithms } from '@/lib/oauth/dpop';
+import { getOAuth2ErrorStatus, OAuth2AuthorizationError, OAuth2Error, OAuth2ErrorCode, OAuth2MissingAuthorizationError } from '@/lib/oauth/error';
 import { getUrlFromRequest } from '@/lib/url';
 import { Scope } from '@gw2me/client';
 import { Authorization, AuthorizationType } from '@gw2me/database';
@@ -24,14 +23,14 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
         const auth = request.headers.get('Authorization');
 
         if(!auth) {
-          throw new OAuth2AuthorizationError(OAuth2ErrorCode.access_denied, { description: 'Missing authorization' });
+          throw new OAuth2MissingAuthorizationError();
         }
 
-        // verify that header is "Bearer <token>"
+        // verify that header is "Bearer <token>" or "DPoP <token>"
         const [tokenType, token] = auth.split(' ');
 
         if((tokenType !== 'Bearer' && tokenType !== 'DPoP') || !token) {
-          throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'Invalid authorization' });
+          throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_request, { description: 'Invalid authorization' });
         }
 
         // find authorization in db
@@ -47,22 +46,36 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
         });
 
         if(!authorization) {
-          throw new OAuth2AuthorizationError(OAuth2ErrorCode.access_denied, { description: 'Invalid authorization' });
+          throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_token, { schema: tokenType, description: 'Invalid or expired access token' });
         }
 
         // verify DPoP
         if(authorization.dpopJkt) {
-          assert(tokenType === 'DPoP', OAuth2ErrorCode.invalid_request, 'Invalid authorization type (expected DPoP)');
+          // RFC 9449 §7.2: a DPoP-bound token must not be accepted as bearer token
+          if(tokenType !== 'DPoP') {
+            throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_token, { schema: 'DPoP', description: 'Invalid authorization type (expected DPoP)' });
+          }
+
           const proof = request.headers.get('DPoP');
-          assert(proof, OAuth2ErrorCode.invalid_request);
-          await checkProof(proof, { htm: request.method, htu: getUrlFromRequest(request), accessToken: authorization.token }, authorization.dpopJkt);
-        } else {
-          assert(tokenType === 'Bearer', OAuth2ErrorCode.invalid_request, 'Invalid authorization type (expected Bearer)');
+
+          if(!proof) {
+            throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_dpop_proof, { schema: 'DPoP', description: 'Missing DPoP proof' });
+          }
+
+          await checkProof(proof, { htm: request.method, htu: getUrlFromRequest(request), accessToken: authorization.token }, authorization.dpopJkt).catch((error: unknown) => {
+            throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_dpop_proof, {
+              schema: 'DPoP',
+              description: error instanceof OAuth2Error ? error.description : 'Invalid DPoP proof',
+              cause: error
+            });
+          });
+        } else if(tokenType !== 'Bearer') {
+          throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_token, { schema: 'Bearer', description: 'Invalid authorization type (expected Bearer)' });
         }
 
         // verify that the token has the required scopes for the current endpoint
         if(!verifyScopes(authorization.scope as Scope[], scopes)) {
-          throw new OAuth2AuthorizationError(OAuth2ErrorCode.access_denied, { schema: tokenType, description: 'Missing scopes to access this API' });
+          throw new OAuth2AuthorizationError(OAuth2ErrorCode.insufficient_scope, { schema: tokenType, scope: requiredScopes(scopes), description: 'Missing scopes to access this API' });
         }
 
         // set last use timestamp
@@ -98,6 +111,89 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
       }
     };
   };
+}
+
+/** The scopes listed in the `scope` attribute of an `insufficient_scope` challenge */
+function requiredScopes(condition: undefined | Scope[] | { every?: Scope[], oneOf?: Scope[] }): string | undefined {
+  if(!condition) {
+    return undefined;
+  }
+
+  const scopes = Array.isArray(condition)
+    ? condition
+    : [...condition.every ?? [], ...condition.oneOf ?? []];
+
+  return scopes.length > 0 ? scopes.join(' ') : undefined;
+}
+
+/**
+ * Converts an error to a response of a protected resource.
+ *
+ * @see https://datatracker.ietf.org/doc/html/rfc6750#section-3
+ * @see https://datatracker.ietf.org/doc/html/rfc9449#section-7.1
+ */
+export function errorToResponse(error: unknown): NextResponse {
+  if(error instanceof OAuth2MissingAuthorizationError) {
+    // no error code if the request did not include credentials (RFC 6750 §3.1)
+    return NextResponse.json(
+      { error_description: error.message },
+      { status: 401, headers: challenges(['Bearer', 'DPoP'], []) }
+    );
+  }
+
+  if(error instanceof OAuth2AuthorizationError) {
+    const status = error.httpStatus ?? getResourceErrorStatus(error.code);
+
+    const params: [string, string | undefined][] = [
+      ['error', error.code],
+      ['error_description', error.description],
+      ['scope', error.scope],
+    ];
+
+    return NextResponse.json(
+      { error: error.code, error_description: error.description ?? 'Unknown error' },
+      { status, headers: challenges(error.schema ? [error.schema] : ['Bearer', 'DPoP'], params) }
+    );
+  }
+
+  if(error instanceof OAuth2Error) {
+    return NextResponse.json(
+      { error: error.code, error_description: error.description ?? 'Unknown error' },
+      { status: getOAuth2ErrorStatus(error) }
+    );
+  }
+
+  return NextResponse.json(
+    { error: OAuth2ErrorCode.server_error, error_description: 'Internal server error' },
+    { status: 500 }
+  );
+}
+
+/** RFC 6750 §3.1 and RFC 9449 §7.1: all other errors of protected resources are 401 */
+function getResourceErrorStatus(code: OAuth2ErrorCode): number {
+  switch(code) {
+    case OAuth2ErrorCode.invalid_request: return 400;
+    case OAuth2ErrorCode.insufficient_scope: return 403;
+    default: return 401;
+  }
+}
+
+function challenges(schemes: ('Bearer' | 'DPoP')[], params: [string, string | undefined][]): Headers {
+  const headers = new Headers();
+
+  for(const scheme of schemes) {
+    const schemeParams: [string, string | undefined][] = scheme === 'DPoP'
+      ? [['algs', supportedDPoPAlgorithms.join(' ')], ...params]
+      : params;
+
+    const attributes = schemeParams
+      .filter((param): param is [string, string] => param[1] !== undefined)
+      .map(([key, value]) => `${key}="${value.replace(/["\\]/g, '\\$&')}"`);
+
+    headers.append('WWW-Authenticate', attributes.length > 0 ? `${scheme} ${attributes.join(', ')}` : scheme);
+  }
+
+  return headers;
 }
 
 export const Gw2Scopes = [Scope.GW2_Account, Scope.GW2_Inventories, Scope.GW2_Characters, Scope.GW2_Tradingpost, Scope.GW2_Wallet, Scope.GW2_Unlocks, Scope.GW2_Pvp, Scope.GW2_Wvw, Scope.GW2_Builds, Scope.GW2_Progression, Scope.GW2_Guilds];

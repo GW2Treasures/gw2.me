@@ -1,6 +1,3 @@
-import { isTruthy } from '@gw2treasures/helper/is';
-import { NextResponse } from 'next/server';
-
 export enum OAuth2ErrorCode {
   access_denied = 'access_denied',
   invalid_client = 'invalid_client',
@@ -12,6 +9,10 @@ export enum OAuth2ErrorCode {
   unauthorized_client = 'unauthorized_client',
   unsupported_grant_type = 'unsupported_grant_type',
   unsupported_response_type = 'unsupported_response_type',
+
+  // RFC 6750 §3.1
+  invalid_token = 'invalid_token',
+  insufficient_scope = 'insufficient_scope',
 
   invalid_dpop_proof = 'invalid_dpop_proof',
   use_dpop_nonce = 'use_dpop_nonce',
@@ -37,18 +38,38 @@ export class OAuth2Error extends Error {
 }
 
 export interface OAuth2AuthorizationErrorDetails extends OAuth2ErrorDetails {
+  /** Only include the challenge for this scheme in `WWW-Authenticate`, both are included if not set */
   schema?: 'Bearer' | 'DPoP',
+  /** The scopes required to access the resource, included in the challenge for `insufficient_scope` */
+  scope?: string,
 }
 
+/**
+ * Error of a protected resource request (RFC 6750 §3, RFC 9449 §7.1).
+ * The response includes a `WWW-Authenticate` challenge.
+ */
 export class OAuth2AuthorizationError extends OAuth2Error {
-  public schema?: string;
+  public schema?: 'Bearer' | 'DPoP';
+  public scope?: string;
 
-  constructor(public code: OAuth2ErrorCode, { schema, ...details }: OAuth2AuthorizationErrorDetails & ErrorOptions = {}) {
+  constructor(public code: OAuth2ErrorCode, { schema, scope, ...details }: OAuth2AuthorizationErrorDetails & ErrorOptions = {}) {
     super(code, details);
 
     this.schema = schema;
+    this.scope = scope;
 
     Object.setPrototypeOf(this, OAuth2AuthorizationError.prototype);
+  }
+}
+
+/**
+ * The request to a protected resource did not include any credentials.
+ * RFC 6750 §3.1: the challenge SHOULD NOT include an error code in this case.
+ */
+export class OAuth2MissingAuthorizationError extends Error {
+  constructor() {
+    super('Missing authorization');
+    Object.setPrototypeOf(this, OAuth2MissingAuthorizationError.prototype);
   }
 }
 
@@ -64,40 +85,12 @@ export function getOAuth2ErrorStatus(error: OAuth2Error): number {
   }
 
   switch(error.code) {
-    case OAuth2ErrorCode.invalid_client: return 401;
+    case OAuth2ErrorCode.invalid_client:
+    case OAuth2ErrorCode.invalid_token:
+      return 401;
+    case OAuth2ErrorCode.insufficient_scope: return 403;
     case OAuth2ErrorCode.server_error: return 500;
     case OAuth2ErrorCode.temporarily_unavailable: return 503;
     default: return 400;
   }
-}
-
-export function errorToResponse(error: unknown) {
-  if(error instanceof OAuth2AuthorizationError) {
-    return NextResponse.json(
-      { error: error.code, error_description: error.description ?? 'Unknown error' },
-      {
-        status: error.httpStatus ?? 401,
-        headers: [
-          (error.schema === undefined || error.schema === 'Bearer') && ['WWW-Authenticate', errorToWWWAuthenticate('Bearer', error)] as [string, string],
-          (error.schema === undefined || error.schema === 'DPoP') && ['WWW-Authenticate', errorToWWWAuthenticate('DPoP', error)] as [string, string],
-        ].filter(isTruthy)
-      }
-    );
-  }
-
-  if(error instanceof OAuth2Error) {
-    return NextResponse.json(
-      { error: error.code, error_description: error.description ?? 'Unknown error' },
-      { status: error.httpStatus ?? 400 }
-    );
-  }
-
-  return NextResponse.json(
-    { error: OAuth2ErrorCode.server_error, error_description: 'Internal server error' },
-    { status: 500 }
-  );
-}
-
-function errorToWWWAuthenticate(schema: 'Bearer' | 'DPoP', error: OAuth2Error) {
-  return `${schema} error="${error.code}"${error.description ? ` error_description=${JSON.stringify(error.description)}` : ''}`;
 }

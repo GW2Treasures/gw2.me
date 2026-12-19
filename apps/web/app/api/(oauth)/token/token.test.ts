@@ -78,7 +78,7 @@ describe('/api/token', () => {
 
       it('Requires code_verifier', async () => {
         dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, codeChallenge: 'challenge' });
-        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'code_verifier missing');
+        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier missing');
       });
     });
 
@@ -174,7 +174,7 @@ describe('/api/token', () => {
   describe('PKCE challenge', () => {
     it('no challenge', () => expect(() => assertPKCECodeChallenge(null, undefined)).not.toThrow());
     it('verifier without challenge', () => expect(() => assertPKCECodeChallenge(null, 'foobar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier provided, but authorization request did not include code_challenge'));
-    it('missing verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', undefined)).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'code_verifier missing'));
+    it('missing verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', undefined)).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier missing'));
     it('unknown method', () => expect(() => assertPKCECodeChallenge('foo:challenge', 'bar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Unsupported code challenge'));
     it('wrong verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', 'wrong')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code challenge verification failed'));
     it('success', () => expect(() => assertPKCECodeChallenge('S256:w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI', 'foobar')).not.toThrow());
