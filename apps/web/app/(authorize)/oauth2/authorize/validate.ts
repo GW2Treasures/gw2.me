@@ -73,7 +73,8 @@ function verifyResponseType({ response_type }: Partial<AuthorizationRequestData.
 function verifyScopes({ scope }: Partial<AuthorizationRequestData.OAuth2>) {
   assert(scope, OAuth2ErrorCode.invalid_request, 'missing scopes');
 
-  const scopes = decodeURIComponent(scope).split(' ');
+  // `scope` is already decoded (query string, form body or JSON), decoding it again would accept double encoding
+  const scopes = scope.split(' ');
 
   if(!areScopes(scopes)) {
     throw new OAuth2Error(OAuth2ErrorCode.invalid_scope, { description: 'invalid scope' });
