@@ -1,4 +1,4 @@
-import { LoginErrorCookieName, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
+import { deleteLoginErrorCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { createSession } from '@/lib/session-create';
@@ -185,7 +185,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     });
 
     cookieStore.set(await userCookie(userId));
-    cookieStore.delete(LoginErrorCookieName);
+    deleteLoginErrorCookie(cookieStore);
 
     // redirect
     return NextResponse.redirect(

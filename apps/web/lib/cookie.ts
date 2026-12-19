@@ -65,12 +65,10 @@ export function deleteSessionCookies(cookieStore: DeletableCookies) {
   cookieStore.delete(sessionCookieAttributes(AccessCookieName));
 }
 
-export async function userCookie(userId: string): Promise<ResponseCookie> {
-  const userJwt = await createJwt({ sub: userId });
-
+/** Attributes of the `gw2me-user` cookie, also needed to delete it */
+function userCookieAttributes(): CookieAttributes {
   return {
     name: UserCookieName,
-    value: userJwt,
 
     domain: cookieDomain(),
     sameSite: 'lax',
@@ -78,16 +76,27 @@ export async function userCookie(userId: string): Promise<ResponseCookie> {
     priority: 'medium',
     path: '/',
     secure: true,
+  };
+}
+
+export async function userCookie(userId: string): Promise<ResponseCookie> {
+  const userJwt = await createJwt({ sub: userId });
+
+  return {
+    ...userCookieAttributes(),
+    value: userJwt,
     maxAge: 31536000
   };
 }
 
-export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie> {
-  const errorJwt = await createJwt({ err });
+export function deleteUserCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete(userCookieAttributes());
+}
 
+/** Attributes of the `gw2me-login-error` cookie, also needed to delete it */
+function loginErrorCookieAttributes(): CookieAttributes {
   return {
     name: LoginErrorCookieName,
-    value: errorJwt,
 
     domain: cookieDomain(),
     sameSite: 'lax',
@@ -95,8 +104,21 @@ export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie>
     priority: 'high',
     path: '/',
     secure: true,
+  };
+}
+
+export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie> {
+  const errorJwt = await createJwt({ err });
+
+  return {
+    ...loginErrorCookieAttributes(),
+    value: errorJwt,
     maxAge: 60
   };
+}
+
+export function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete(loginErrorCookieAttributes());
 }
 
 const LoginStateCookiePrefix = '__Host-gw2me-login-';

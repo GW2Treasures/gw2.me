@@ -13,7 +13,7 @@ import { cookies } from 'next/headers';
 import { verifyJwt } from '@/lib/jwt';
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import { LoginErrorCookieName, UserCookieName } from '@/lib/cookie';
+import { deleteUserCookie, LoginErrorCookieName, UserCookieName } from '@/lib/cookie';
 import { PasskeyAuthenticationButton } from '@/components/Passkey/PasskeyAuthenticationButton';
 import { NoticeContext } from '@/components/NoticeContext/NoticeContext';
 import { LoginButton } from './button';
@@ -128,7 +128,7 @@ async function switchUser() {
   'use server';
 
   const cookieStore = await cookies();
-  cookieStore.delete(UserCookieName);
+  deleteUserCookie(cookieStore);
 
   revalidatePath('');
 }
