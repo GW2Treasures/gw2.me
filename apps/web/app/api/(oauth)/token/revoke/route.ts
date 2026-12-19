@@ -7,12 +7,11 @@ export const POST = handleRequest(async ({ params, requestAuthorization }) => {
   const token = params['token'];
   assert(token, OAuth2ErrorCode.invalid_request, 'Missing token parameter');
 
-  // load authorization
-  const deleted = await db.authorization.deleteMany({
+  // delete authorization
+  // RFC 7009 §2.2: invalid or unknown tokens do not cause an error response
+  await db.authorization.deleteMany({
     where: { token, clientId: requestAuthorization.client.id },
   });
-
-  assert(deleted.count > 0, OAuth2ErrorCode.invalid_request, 'Invalid token');
 
   // return empty response
   return {};

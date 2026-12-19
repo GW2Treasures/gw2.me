@@ -1,0 +1,87 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { randomUUID } from 'node:crypto';
+import { dbMock } from '@/lib/db.mock';
+import { OAuth2ErrorCode } from '@/lib/oauth/error';
+import { Client, ClientType } from '@gw2me/database';
+import { Scope } from '@gw2me/client';
+import { OAuth2RequestHandlerProps } from '@/app/api/(oauth)/request';
+import { handleParRequest } from './par';
+
+const client: Client = {
+  id: 'test',
+  name: 'test',
+  applicationId: 'app-id',
+  callbackUrls: ['https://example.com/callback'],
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  type: ClientType.Public,
+};
+
+const validParams = {
+  client_id: client.id,
+  redirect_uri: 'https://example.com/callback',
+  response_type: 'code',
+  scope: Scope.Identify,
+  code_challenge: 'challenge',
+  code_challenge_method: 'S256',
+};
+
+const request = (params: Record<string, string | undefined>): OAuth2RequestHandlerProps => ({
+  headers: new Headers(),
+  url: new URL('https://gw2.me/oauth2/par'),
+  params: { ...validParams, ...params },
+  requestAuthorization: { method: 'none', client, client_id: client.id },
+});
+
+describe('PAR', () => {
+  beforeEach(() => {
+    // `findUnique` is called with a `select`, so the mock returns more fields than needed
+    dbMock.client.findUnique.mockResolvedValue({ ...client, application: {}} as never);
+  });
+
+  // these errors happen after client_id and redirect_uri are verified, where the authorize endpoint would redirect
+  it('returns invalid_scope for unknown scopes', () =>
+    expect(handleParRequest(request({ scope: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_scope));
+
+  it('returns unsupported_response_type for unknown response_type', () =>
+    expect(handleParRequest(request({ response_type: 'token' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.unsupported_response_type));
+
+  it('returns invalid_request if PKCE is missing for public clients', () =>
+    expect(handleParRequest(request({ code_challenge: undefined, code_challenge_method: undefined })))
+      .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'PKCE is required for public clients'));
+
+  it('returns invalid_request for unregistered redirect_uri', () =>
+    expect(handleParRequest(request({ redirect_uri: 'https://evil.example/callback' })))
+      .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'unregistered redirect_uri'));
+});
+
+describe('PAR with DPoP', () => {
+  beforeEach(() => {
+    dbMock.client.findUnique.mockResolvedValue({ ...client, application: {}} as never);
+  });
+
+  async function dpopProof() {
+    const { publicKey, privateKey } = await generateKeyPair('ES256');
+    const jwk = await exportJWK(publicKey);
+
+    return new SignJWT({ htm: 'POST', htu: 'https://gw2.me/oauth2/par', jti: randomUUID() })
+      .setProtectedHeader({ alg: 'ES256', typ: 'dpop+jwt', jwk })
+      .setIssuedAt()
+      .sign(privateKey);
+  }
+
+  const dpopRequest = (proof: string, params: Record<string, string> = {}): OAuth2RequestHandlerProps => ({
+    ...request(params),
+    headers: new Headers({ DPoP: proof }),
+  });
+
+  it('returns invalid_dpop_proof if dpop_jkt does not match the DPoP proof', async () => {
+    await expect(handleParRequest(dpopRequest(await dpopProof(), { dpop_jkt: 'other-jkt' })))
+      .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'dpop_jkt and the DPoP header must match if using both');
+  });
+
+  it('returns invalid_dpop_proof for invalid proofs', async () => {
+    await expect(handleParRequest(dpopRequest('invalid'))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof);
+  });
+});

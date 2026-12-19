@@ -16,18 +16,20 @@ export async function checkProof(proof: string, { htm, htu, accessToken }: { htm
     maxTokenAge: 10,
     requiredClaims: ['jti', 'htm', 'htu', 'iat'],
     algorithms: supportedDPoPAlgorithms
+  }).catch((error: unknown) => {
+    throw new DPoPError(OAuth2ErrorCode.invalid_dpop_proof, 'Invalid DPoP proof', { cause: error });
   });
 
   // ensure request method matches
   if(htm !== payload.htm) {
     console.log('htm mismatch', htm, payload.htm);
-    throw new DPoPError(OAuth2ErrorCode.invalid_request, 'htm mismatch');
+    throw new DPoPError(OAuth2ErrorCode.invalid_dpop_proof, 'htm mismatch');
   }
 
   // ensure (normalized) request url matches
   if(normalizeHtu(htu) !== normalizeHtu(payload.htu)) {
     console.log('htu mismatch', htu.toString(), payload.htu);
-    throw new DPoPError(OAuth2ErrorCode.invalid_request, 'htu mismatch');
+    throw new DPoPError(OAuth2ErrorCode.invalid_dpop_proof, 'htu mismatch');
   }
 
   // if this is a proof for a specific access token, ensure the ath claim matches the base64url encoded sha256 hash of the token,
@@ -36,10 +38,10 @@ export async function checkProof(proof: string, { htm, htu, accessToken }: { htm
     const accessTokenHash = createHash('sha256').update(accessToken).digest('base64url');
 
     if(accessTokenHash !== payload.ath) {
-      throw new DPoPError(OAuth2ErrorCode.invalid_request, 'ath mismatch');
+      throw new DPoPError(OAuth2ErrorCode.invalid_dpop_proof, 'ath mismatch');
     }
   } else if(payload.ath) {
-    throw new DPoPError(OAuth2ErrorCode.invalid_request, 'ath not allowed');
+    throw new DPoPError(OAuth2ErrorCode.invalid_dpop_proof, 'ath not allowed');
   }
 
   // calculate jwk thumbprint of provided public key
@@ -57,8 +59,8 @@ export async function checkProof(proof: string, { htm, htu, accessToken }: { htm
 }
 
 class DPoPError extends OAuth2Error {
-  constructor(code: OAuth2ErrorCode, description: string) {
-    super(code, { description });
+  constructor(code: OAuth2ErrorCode, description: string, options?: ErrorOptions) {
+    super(code, { description, ...options });
     Object.setPrototypeOf(this, DPoPError.prototype);
   }
 }

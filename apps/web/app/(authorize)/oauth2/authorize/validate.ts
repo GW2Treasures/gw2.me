@@ -147,6 +147,16 @@ export const validateRequest = cache(async function validateRequest(request: Par
 
     return { error: undefined, request: request as AuthorizationRequestData.OAuth2 };
   } catch(error) {
+    // PAR is a direct request from the client, so errors are returned in the response instead of redirecting (RFC 9126 §2.3)
+    if(isPAR) {
+      if(error instanceof OAuth2Error) {
+        return { error };
+      }
+
+      console.log(error);
+      return { error: new OAuth2Error(OAuth2ErrorCode.server_error, { description: 'internal server error', cause: error }) };
+    }
+
     let redirect_uri: URL;
 
     if(error instanceof OAuth2Error) {

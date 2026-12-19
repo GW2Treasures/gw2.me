@@ -5,6 +5,7 @@ import { Gw2Scopes, OptionsHandler, withAuthorization } from '../../../auth';
 import { Authorization } from '@gw2me/database';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
 import { scopeToPermissions } from '@/lib/scope';
+import { ApiError, ApiErrorCode } from '../../../api-error';
 
 export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>>({ oneOf: Gw2Scopes })(
   async (authorization: Authorization, request, { params }) => {
@@ -14,15 +15,9 @@ export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>
     const authorizedPermissions = scopeToPermissions(authorization.scope as Scope[]);
 
     // get requested permissions (or fallback to to all authorized permissions)
-    let requestedPermissions;
-    try {
-      requestedPermissions = request.nextUrl.searchParams.has('permissions')
-        ? parsePermissions(request.nextUrl.searchParams.get('permissions')!, authorizedPermissions)
-        : authorizedPermissions;
-    } catch(error) {
-      console.error(error);
-      return NextResponse.json({ error: true, error_description: 'Invalid permissions' }, { status: 400 });
-    }
+    const requestedPermissions = request.nextUrl.searchParams.has('permissions')
+      ? parsePermissions(request.nextUrl.searchParams.get('permissions')!, authorizedPermissions)
+      : authorizedPermissions;
 
     // load account and api token
     const account = await db.account.findFirst({
@@ -42,8 +37,12 @@ export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>
     });
 
     // check if account and api token were found
-    if(!account || account.apiTokens.length === 0) {
-      return NextResponse.json({ error: true, error_description: 'Account or token not found' }, { status: 404 });
+    if(!account) {
+      throw new ApiError(ApiErrorCode.not_found, 'Account not found');
+    }
+
+    if(account.apiTokens.length === 0) {
+      throw new ApiError(ApiErrorCode.not_found, 'No API key with the requested permissions found for this account');
     }
 
     // shuffle api tokens
@@ -67,9 +66,7 @@ export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>
         }
       }
     } catch(error) {
-      console.error(error);
-
-      return NextResponse.json({ error: true, error_description: 'The Guild Wars 2 API returned an error when creating the subtoken' }, { status: 500 });
+      throw new ApiError(ApiErrorCode.gw2_api_error, 'The Guild Wars 2 API returned an error when creating the subtoken', { cause: error });
     }
 
     // return response
@@ -129,7 +126,7 @@ function parsePermissions(permissions: string, authorizedPermissions: string[]):
   const invalidPermissions = requestedPermissions.filter((permission) => !authorizedPermissions.includes(permission));
 
   if(invalidPermissions.length > 0) {
-    throw new Error(`Invalid permissions: ${invalidPermissions.join(', ')}`);
+    throw new ApiError(ApiErrorCode.invalid_request, `Invalid permissions: ${invalidPermissions.join(', ')}`);
   }
 
   return requestedPermissions;
