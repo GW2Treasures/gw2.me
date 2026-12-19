@@ -4,9 +4,12 @@ import accountIcon from './fed-cm-account.png';
 import { getUrl } from '@/lib/url';
 import { db } from '@/lib/db';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
-import { corsHeaders } from '@/lib/cors-header';
+import { corsHeaders, type CorsOptions } from '@/lib/cors-header';
 import { IdentityProviderAccountList, isValidWebIdentityRequest } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
+
+// FedCM requests include cookies; the browser requires credentialed CORS (also for errors, so the RP receives the error code)
+const fedCmCors: CorsOptions = { credentials: true };
 
 export async function GET(request: NextRequest): Promise<NextResponse<IdentityProviderAccountList>> {
   try {
@@ -32,13 +35,13 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
         picture: getUrl(accountIcon.src),
         approved_clients: approvedClients.map(({ id }) => id),
       }]
-    }, { headers: corsHeaders(request) });
+    }, { headers: corsHeaders(request, fedCmCors) });
   } catch(error) {
     if(error instanceof OAuth2Error) {
       return NextResponse.json({
         accounts: [],
         error: error.description
-      }, { status: error.httpStatus ?? 400, headers: corsHeaders(request) });
+      }, { status: error.httpStatus ?? 400, headers: corsHeaders(request, fedCmCors) });
     }
 
     console.log('[fed-cm/accounts] error');
@@ -46,7 +49,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
 
     return NextResponse.json(
       { accounts: [], error: 'Unknown error' },
-      { status: 500, headers: corsHeaders(request) }
+      { status: 500, headers: corsHeaders(request, fedCmCors) }
     );
   }
 }

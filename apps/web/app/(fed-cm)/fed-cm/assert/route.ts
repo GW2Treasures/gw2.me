@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUser } from '@/lib/session';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
-import { corsHeaders } from '@/lib/cors-header';
+import { corsHeaders, type CorsOptions } from '@/lib/cors-header';
 import { AuthorizationRequestType, AuthorizationType, Prisma } from '@gw2me/database';
 import { db } from '@/lib/db';
 import { generateCode } from '@/lib/token';
@@ -14,6 +14,9 @@ import { PKCEChallenge } from '@gw2me/client/pkce';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import { FedCMServerError, IdentityAssertionErrorResponse, IdentityAssertionResponse, isValidWebIdentityRequest, parseIdentityAssertionRequest } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
+
+// FedCM requests include cookies; the browser requires credentialed CORS (also for errors, so the RP receives the error code)
+const fedCmCors: CorsOptions = { credentials: true };
 
 export async function POST(request: NextRequest): Promise<NextResponse<IdentityAssertionResponse>> {
   try {
@@ -116,7 +119,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       // if the client does not support continue_on, the client will simply show an error
       return NextResponse.json(
         { continue_on },
-        { headers: corsHeaders(request) }
+        { headers: corsHeaders(request, fedCmCors) }
       );
     }
 
@@ -175,14 +178,14 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
 
     return NextResponse.json(
       { token },
-      { headers: corsHeaders(request) }
+      { headers: corsHeaders(request, fedCmCors) }
     );
   } catch(error) {
     if(error instanceof OAuth2Error || error instanceof FedCMServerError) {
       console.log('[fed-cm/assert]', error.message);
       return NextResponse.json(
         { error: { code: error instanceof OAuth2Error ? error.code : 'invalid_request', error: error.message }},
-        { status: error instanceof OAuth2Error ? error.httpStatus ?? 400 : 400, headers: corsHeaders(request) }
+        { status: error instanceof OAuth2Error ? error.httpStatus ?? 400 : 400, headers: corsHeaders(request, fedCmCors) }
       );
     }
 
@@ -191,7 +194,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
 
     return NextResponse.json(
       { error: { code: 'server_error', error: 'Unknown error' }},
-      { status: 500, headers: corsHeaders(request) }
+      { status: 500, headers: corsHeaders(request, fedCmCors) }
     );
   }
 }
@@ -199,7 +202,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
 export function GET(request: NextRequest): NextResponse<IdentityAssertionErrorResponse> {
   return NextResponse.json(
     { error: { code: 'invalid_request', error: 'Method not allowed' }},
-    { status: 405, headers: corsHeaders(request) }
+    { status: 405, headers: corsHeaders(request, fedCmCors) }
   );
 }
 
