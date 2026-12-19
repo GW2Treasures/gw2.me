@@ -6,6 +6,7 @@ import { ClientType } from '@gw2me/database';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { createRedirectUrl } from '@/lib/redirectUrl';
+import { areScopes } from '@/lib/scope';
 import type { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 
 export const getApplicationByClientId = cache(async function getApplicationByClientId(clientId: string | undefined) {
@@ -72,10 +73,9 @@ function verifyResponseType({ response_type }: Partial<AuthorizationRequestData.
 function verifyScopes({ scope }: Partial<AuthorizationRequestData.OAuth2>) {
   assert(scope, OAuth2ErrorCode.invalid_request, 'missing scopes');
 
-  const validScopes: string[] = Object.values(Scope);
   const scopes = decodeURIComponent(scope).split(' ');
 
-  if(!scopes.every((scope) => validScopes.includes(scope))) {
+  if(!areScopes(scopes)) {
     throw new OAuth2Error(OAuth2ErrorCode.invalid_scope, { description: 'invalid scope' });
   }
 }

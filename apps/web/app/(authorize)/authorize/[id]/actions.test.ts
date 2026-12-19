@@ -29,6 +29,7 @@ describe('authorizeInternal', () => {
 
   beforeEach(() => {
     dbMock.account.count.mockResolvedValue(1);
+    dbMock.userEmail.count.mockResolvedValue(1);
     dbMock.authorization.create.mockResolvedValue({ token: 'code' } as never);
   });
 
@@ -56,6 +57,29 @@ describe('authorizeInternal', () => {
     await authorizeInternal('request-id', ['account-id'], [], undefined);
 
     expect(storedScopes()).toStrictEqual([Scope.Identify, Scope.Accounts_DisplayName, Scope.Accounts]);
+  });
+
+  it('rejects unknown scopes', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(`${Scope.Identify} foo`) as never);
+
+    await expect(authorizeInternal('request-id', [], [], undefined)).resolves.toStrictEqual({ error: 'Invalid scope' });
+    expect(dbMock.applicationGrant.upsert).not.toHaveBeenCalled();
+    expect(dbMock.authorization.create).not.toHaveBeenCalled();
+  });
+
+  it('ignores unknown previously granted scopes', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(Scope.Identify, 'true') as never);
+    dbMock.applicationGrant.findUnique.mockResolvedValue({ scope: [Scope.Email, 'foo'] } as never);
+
+    await authorizeInternal('request-id', [], [], 'email-id');
+
+    expect(storedScopes()).toStrictEqual([Scope.Identify, Scope.Email]);
+  });
+
+  it('does not decode scopes again', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(encodeURIComponent(`${Scope.Identify} ${Scope.GW2_Account}`)) as never);
+
+    await expect(authorizeInternal('request-id', ['account-id'], [], undefined)).resolves.toStrictEqual({ error: 'Invalid scope' });
   });
 
   it('does not add `accounts` without gw2 or accounts sub scopes', async () => {

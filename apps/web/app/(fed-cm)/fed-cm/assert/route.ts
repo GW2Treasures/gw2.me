@@ -14,6 +14,7 @@ import { PKCEChallenge } from '@gw2me/client/pkce';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import { FedCMServerError, IdentityAssertionErrorResponse, IdentityAssertionResponse, isValidWebIdentityRequest, parseIdentityAssertionRequest } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
+import { areScopes, isScope } from '@/lib/scope';
 
 export async function POST(request: NextRequest): Promise<NextResponse<IdentityAssertionResponse>> {
   try {
@@ -70,11 +71,14 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       select: { scope: true, emailId: true, accounts: { select: { id: true }}}
     });
 
-    // get previously authorized scopes
-    const previousScopes = new Set(applicationGrant?.scope as Scope[]);
+    // get previously authorized scopes (ignoring unknown scopes that might have been stored previously)
+    const previousScopes = new Set(applicationGrant?.scope.filter(isScope));
 
     // get requested scopes if params.scopes is set, otherwise default to Identify+Email
-    const requestedScopes = new Set(params.scope?.split(' ') as Scope[] ?? [Scope.Identify, Scope.Email]);
+    const requestedScopeList = params.scope?.split(' ') ?? [Scope.Identify, Scope.Email];
+    assert(areScopes(requestedScopeList), OAuth2ErrorCode.invalid_scope, 'invalid scope');
+
+    const requestedScopes = new Set(requestedScopeList);
     normalizeScopes(requestedScopes);
 
     // include previously granted scopes unless `include_granted_scopes` is explicitly set to false
@@ -215,7 +219,14 @@ function parseParams(params?: unknown): Params {
     return {};
   }
 
-  return params;
+  const { scope, code_challenge, code_challenge_method, include_granted_scopes } = params as Record<string, unknown>;
+
+  assert(scope === undefined || typeof scope === 'string', OAuth2ErrorCode.invalid_request, 'Invalid `scope` param');
+  assert(code_challenge === undefined || typeof code_challenge === 'string', OAuth2ErrorCode.invalid_request, 'Invalid `code_challenge` param');
+  assert(code_challenge_method === undefined || typeof code_challenge_method === 'string', OAuth2ErrorCode.invalid_request, 'Invalid `code_challenge_method` param');
+  assert(include_granted_scopes === undefined || typeof include_granted_scopes === 'boolean', OAuth2ErrorCode.invalid_request, 'Invalid `include_granted_scopes` param');
+
+  return { scope, code_challenge, code_challenge_method, include_granted_scopes };
 }
 
 type UnsafePKCEChallenge = {

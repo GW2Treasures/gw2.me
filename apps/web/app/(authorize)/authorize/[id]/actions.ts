@@ -7,7 +7,7 @@ import { isString } from '@gw2treasures/helper/is';
 import { generateCode } from '@/lib/token';
 import { Authorization, AuthorizationRequestState, AuthorizationRequestType, AuthorizationType, SharedAccountState } from '@gw2me/database';
 import { redirect } from 'next/navigation';
-import { hasGW2Scopes } from '@/lib/scope';
+import { areScopes, hasGW2Scopes, isScope } from '@/lib/scope';
 import { Scope } from '@gw2me/client';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { createRedirectUrl } from '@/lib/redirectUrl';
@@ -80,7 +80,14 @@ export async function authorizeInternal(
 
 
   // get scopes
-  const scopeSet = new Set(authorizationRequest.data.scope.split(' ') as Scope[]);
+  const requestedScopes = authorizationRequest.data.scope.split(' ');
+
+  // never store unknown scopes, they could become valid scopes later without the user having consented to them
+  if(!areScopes(requestedScopes)) {
+    return { error: 'Invalid scope' };
+  }
+
+  const scopeSet = new Set(requestedScopes);
 
   // include previously granted scopes
   if(authorizationRequest.data.include_granted_scopes) {
@@ -91,7 +98,8 @@ export async function authorizeInternal(
     });
 
     // add scopes
-    appGrant?.scope.forEach((scope) => scopeSet.add(scope as Scope));
+    // add scopes (ignoring unknown scopes that might have been stored previously)
+    appGrant?.scope.filter(isScope).forEach((scope) => scopeSet.add(scope));
   }
 
   // normalize scopes (for example add `accounts` if any `gw2:*` scope is included),
