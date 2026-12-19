@@ -18,6 +18,7 @@ import { cancelAuthorizationRequest } from '../helper';
 import { AuthorizationRequest } from '../types';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { notExpired } from '@/lib/db/helper';
+import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
 
 export interface AuthorizeActionParams {
   clientId: string,
@@ -79,7 +80,7 @@ export async function authorizeInternal(
 
 
   // get scopes
-  const scopes = authorizationRequest.data.scope.split(' ') as Scope[];
+  const scopeSet = new Set(authorizationRequest.data.scope.split(' ') as Scope[]);
 
   // include previously granted scopes
   if(authorizationRequest.data.include_granted_scopes) {
@@ -90,12 +91,13 @@ export async function authorizeInternal(
     });
 
     // add scopes
-    appGrant?.scope.forEach((scope) => {
-      if(!scopes.includes(scope as Scope)) {
-        scopes.push(scope as Scope);
-      }
-    });
+    appGrant?.scope.forEach((scope) => scopeSet.add(scope as Scope));
   }
+
+  // normalize scopes (for example add `accounts` if any `gw2:*` scope is included),
+  // so the stored scopes match the scopes shown on the consent screen
+  normalizeScopes(scopeSet);
+  const scopes = Array.from(scopeSet);
 
 
   // verify at least one account was selected
