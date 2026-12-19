@@ -1,6 +1,6 @@
 import { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 import { createJwt } from './jwt';
-import { LoginError } from '@/app/login/form';
+import type { LoginError } from '@/app/login/form';
 import { getBaseUrl } from './url';
 import { SESSION_JWT_LIFETIME } from './session-jwt';
 

@@ -43,8 +43,11 @@ export function createSessionJwt(session: SessionJwtData): Promise<string> {
   }, { key: SESSION_JWT_AUDIENCE });
 }
 
-/** Verify a session JWT. Returns `undefined` if the JWT is invalid or expired. */
-export async function verifySessionJwt(jwt: string): Promise<SessionJwtData | undefined> {
+/**
+ * Verify a session JWT. Returns `undefined` if the JWT is invalid or expired.
+ * `clockTolerance` (in seconds) accepts recently expired JWTs.
+ */
+export async function verifySessionJwt(jwt: string, { clockTolerance }: { clockTolerance?: number } = {}): Promise<SessionJwtData | undefined> {
   let payload;
 
   try {
@@ -53,6 +56,7 @@ export async function verifySessionJwt(jwt: string): Promise<SessionJwtData | un
       algorithms: ['HS256'],
       audience: SESSION_JWT_AUDIENCE,
       requiredClaims: ['exp', 'sid', 'sub'],
+      clockTolerance,
     });
   } catch(error) {
     if(error instanceof errors.JOSEError) {
