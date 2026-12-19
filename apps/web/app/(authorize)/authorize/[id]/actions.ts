@@ -7,7 +7,7 @@ import { isString } from '@gw2treasures/helper/is';
 import { generateCode } from '@/lib/token';
 import { Authorization, AuthorizationRequestState, AuthorizationRequestType, AuthorizationType, SharedAccountState } from '@gw2me/database';
 import { redirect } from 'next/navigation';
-import { hasGW2Scopes } from '@/lib/scope';
+import { areScopes, hasGW2Scopes, isScope } from '@/lib/scope';
 import { Scope } from '@gw2me/client';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { createRedirectUrl } from '@/lib/redirectUrl';
@@ -18,6 +18,7 @@ import { cancelAuthorizationRequest } from '../helper';
 import { AuthorizationRequest } from '../types';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { notExpired } from '@/lib/db/helper';
+import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
 
 export interface AuthorizeActionParams {
   clientId: string,
@@ -79,7 +80,14 @@ export async function authorizeInternal(
 
 
   // get scopes
-  const scopes = authorizationRequest.data.scope.split(' ') as Scope[];
+  const requestedScopes = authorizationRequest.data.scope.split(' ');
+
+  // never store unknown scopes, they could become valid scopes later without the user having consented to them
+  if(!areScopes(requestedScopes)) {
+    return { error: 'Invalid scope' };
+  }
+
+  const scopeSet = new Set(requestedScopes);
 
   // include previously granted scopes
   if(authorizationRequest.data.include_granted_scopes) {
@@ -90,12 +98,14 @@ export async function authorizeInternal(
     });
 
     // add scopes
-    appGrant?.scope.forEach((scope) => {
-      if(!scopes.includes(scope as Scope)) {
-        scopes.push(scope as Scope);
-      }
-    });
+    // add scopes (ignoring unknown scopes that might have been stored previously)
+    appGrant?.scope.filter(isScope).forEach((scope) => scopeSet.add(scope));
   }
+
+  // normalize scopes (for example add `accounts` if any `gw2:*` scope is included),
+  // so the stored scopes match the scopes shown on the consent screen
+  normalizeScopes(scopeSet);
+  const scopes = Array.from(scopeSet);
 
 
   // verify at least one account was selected

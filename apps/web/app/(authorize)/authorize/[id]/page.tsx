@@ -62,7 +62,7 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
   const previousScope = new Set(previousAuthorization?.scope as Scope[]);
   const previousAccountIds = previousAuthorization?.accounts.map(({ id }) => id) ?? [];
   const previousSharedAccountIds = previousAuthorization?.sharedAccounts.map(({ id }) => id) ?? [];
-  const scopes = new Set(decodeURIComponent(authRequest.data.scope).split(' ') as Scope[]);
+  const scopes = new Set(authRequest.data.scope.split(' ') as Scope[]);
 
   // normalize the previous scopes
   normalizeScopes(previousScope);
