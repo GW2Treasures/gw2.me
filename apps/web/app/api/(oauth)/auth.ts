@@ -1,6 +1,6 @@
 import 'server-only';
 import { db } from '@/lib/db';
-import { assert } from '@/lib/oauth/assert';
+import { assert, tryOrFail } from '@/lib/oauth/assert';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { AuthenticationMethod } from '@/lib/oauth/types';
 import { ClientType, Client } from '@gw2me/database';
@@ -62,12 +62,14 @@ export async function getRequestAuthorization(
         assert(encoded, OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
         const decoded = Buffer.from(encoded, 'base64').toString();
-        assert(decoded.includes(':'), OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
-        const [id, password] = decoded.split(':', 2);
+        // the user-id ends at the first colon, the password can contain colons (RFC 7617 §2)
+        const separator = decoded.indexOf(':');
+        assert(separator !== -1, OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
-        client_id = id;
-        client_secret = password;
+        // client_id and client_secret are form-urlencoded before being base64 encoded (RFC 6749 §2.3.1)
+        client_id = tryOrFail(() => formUrlDecode(decoded.substring(0, separator)), OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
+        client_secret = tryOrFail(() => formUrlDecode(decoded.substring(separator + 1)), OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
         if(params.client_id) {
           assert(params.client_id === client_id, OAuth2ErrorCode.invalid_request, 'client_id in body does not match authentication');
@@ -102,6 +104,11 @@ export async function getRequestAuthorization(
   }
 
   throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'Unknown authorization method' });
+}
+
+/** Decodes `application/x-www-form-urlencoded` values (`+` is a space), throws on invalid percent encoding */
+function formUrlDecode(value: string): string {
+  return decodeURIComponent(value.replaceAll('+', ' '));
 }
 
 function isValidClientSecret(clientSecret: string, saltedHash: string | null): boolean {

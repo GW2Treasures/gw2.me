@@ -64,6 +64,25 @@ describe('OAuth2 request authorization', () => {
       expect(getRequestAuthorization(new Headers({ Authorization: `Basic ${btoa(`${client.id}:${secret.raw}`)}` }), {}))
         .resolves.toStrictEqual({ method: 'client_secret_basic', client_id: 'test', client_secret: secret.raw, client: confidentialClient } satisfies RequestAuthorization));
 
+    it('form-urlencoded-decodes client_secret_basic credentials (RFC 6749 §2.3.1)', () =>
+      expect(getRequestAuthorization(new Headers({ Authorization: `Basic ${btoa(`te%73t+id:${secret.raw}`)}` }), {}))
+        .resolves.toMatchObject({ method: 'client_secret_basic', client_id: 'test id', client_secret: secret.raw }));
+
+    it('accepts the Basic scheme case-insensitively', () =>
+      expect(getRequestAuthorization(new Headers({ Authorization: `basic ${btoa(`${client.id}:${secret.raw}`)}` }), {}))
+        .resolves.toMatchObject({ method: 'client_secret_basic', client_id: 'test' }));
+
+    it('only splits client_secret_basic credentials at the first colon', () => {
+      // the secret includes the colon and therefore doesn't match
+      dbMock.client.findUnique.mockResolvedValue(confidentialClient);
+      return expect(getRequestAuthorization(new Headers({ Authorization: `Basic ${btoa(`${client.id}:${secret.raw}:extra`)}` }), {}))
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_client, 'Invalid client_secret');
+    });
+
+    it('throws for invalid percent encoding in client_secret_basic', () =>
+      expect(getRequestAuthorization(new Headers({ Authorization: `Basic ${btoa(`te%ZZst:${secret.raw}`)}` }), {}))
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header'));
+
     it('supports client_secret_post', () =>
       expect(getRequestAuthorization(new Headers(), { client_id: confidentialClient.id, client_secret: secret.raw }))
         .resolves.toStrictEqual({ method: 'client_secret_post', client_id: 'test', client_secret: secret.raw, client: confidentialClient } satisfies RequestAuthorization));
