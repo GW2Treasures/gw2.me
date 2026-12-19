@@ -67,7 +67,7 @@ export async function verifyChallenge(challengeJwt: string): Promise<VerifyChall
 
     // remove this account from all other users
     await db.account.deleteMany({
-      where: { accountId: account.id, userId: { not: userId }},
+      where: { accountId: account.accountId, userId: { not: userId }},
     });
 
     // verify account
