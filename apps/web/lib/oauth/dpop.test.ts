@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkProof } from './dpop';
+import { OAuth2ErrorCode } from './error';
 import { beforeEach } from 'node:test';
 
 const validJwt = 'eyJhbGciOiJFUzI1NiIsInR5cCI6ImRwb3Arand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYTJ1b1RPR3NIV0d3QThtX0xjZHpCbUU4UGlkSWtUWGRwWEFhU2wtLXRPVSIsInkiOiJ2OWFlZk5tUUpHNUF1VFo3NzRxTGU5Z2pjT190eHQ0MWJiVlZLcF9aU2MwIn19.eyJpYXQiOjE3NDM0MDc5ODAsImp0aSI6IklTSklkbEowXzFBM2pDbldBMTg4NnVvRnZmSnJDSDVlZ1RnZ2tuQlV0TGMiLCJodG0iOiJQT1NUIiwiaHR1IjoiaHR0cDovL2xvY2FsaG9zdDo0MDAwL2FwaS90b2tlbiJ9.sC-Op-VONTfRSCYKUxtmKzM0IMcSYmLRpibtlAgHlUWV5jEKuc-0BpKUhGoTPx4p9ur2FTy2bIFBnnBD-Eacnw';
@@ -100,7 +101,7 @@ describe('dpop', () => {
           htm: 'POST',
           htu: new URL('http://localhost:4000/api/token'),
         })
-      ).rejects.toThrowError();
+      ).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof);
     });
 
     it('throws if thumbprint does not match expected', async () => {

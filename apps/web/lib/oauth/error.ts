@@ -52,6 +52,25 @@ export class OAuth2AuthorizationError extends OAuth2Error {
   }
 }
 
+/**
+ * Returns the HTTP status to use for an OAuth2 error response.
+ * An explicit `httpStatus` on the error takes precedence.
+ *
+ * @see https://datatracker.ietf.org/doc/html/rfc6749#section-5.2
+ */
+export function getOAuth2ErrorStatus(error: OAuth2Error): number {
+  if(error.httpStatus !== undefined) {
+    return error.httpStatus;
+  }
+
+  switch(error.code) {
+    case OAuth2ErrorCode.invalid_client: return 401;
+    case OAuth2ErrorCode.server_error: return 500;
+    case OAuth2ErrorCode.temporarily_unavailable: return 503;
+    default: return 400;
+  }
+}
+
 export function errorToResponse(error: unknown) {
   if(error instanceof OAuth2AuthorizationError) {
     return NextResponse.json(
@@ -74,8 +93,8 @@ export function errorToResponse(error: unknown) {
   }
 
   return NextResponse.json(
-    {},
-    {}
+    { error: OAuth2ErrorCode.server_error, error_description: 'Internal server error' },
+    { status: 500 }
   );
 }
 

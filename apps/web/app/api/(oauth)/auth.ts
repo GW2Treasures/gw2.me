@@ -38,7 +38,7 @@ export async function getRequestAuthorization(
     assert(client, OAuth2ErrorCode.invalid_client, 'Invalid client_id');
 
     // since no authentication was provided, this has to be a public client
-    assert(client.type === ClientType.Public, OAuth2ErrorCode.invalid_request, 'Missing authorization for confidential client');
+    assert(client.type === ClientType.Public, OAuth2ErrorCode.invalid_client, 'Missing authorization for confidential client');
 
     // public client, all is good :)
     return { method: 'none', client_id, client };
@@ -57,10 +57,10 @@ export async function getRequestAuthorization(
 
       if(method === 'client_secret_basic') {
         const [basic, encoded] = authHeader!.split(' ', 2);
-        assert(basic === 'Basic', OAuth2ErrorCode.invalid_request, 'Only "Basic" authorization is supported using the Authorization header');
+        assert(basic === 'Basic', OAuth2ErrorCode.invalid_client, 'Only "Basic" authorization is supported using the Authorization header');
 
         const decoded = Buffer.from(encoded, 'base64').toString();
-        assert(decoded.includes(':'), OAuth2ErrorCode.invalid_request, 'Invalid basic authorization header');
+        assert(decoded.includes(':'), OAuth2ErrorCode.invalid_client, 'Invalid basic authorization header');
 
         const [id, password] = decoded.split(':', 2);
 
@@ -84,7 +84,7 @@ export async function getRequestAuthorization(
         include: { secrets: true }
       });
       assert(client, OAuth2ErrorCode.invalid_client, 'Invalid client_id');
-      assert(client.type === 'Confidential', OAuth2ErrorCode.invalid_request, 'Invalid authorization provided for public client');
+      assert(client.type === 'Confidential', OAuth2ErrorCode.invalid_client, 'Invalid authorization provided for public client');
 
       const clientSecret = client.secrets.find(({ secret }) => isValidClientSecret(client_secret, secret));
       assert(clientSecret, OAuth2ErrorCode.invalid_client, 'Invalid client_secret');

@@ -54,7 +54,7 @@ describe('/api/token', () => {
   describe('errors', () => {
     it('Missing client_id', () => expect(handleTokenRequest(request({ client_id: '', grant_type: 'authorization_code' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'Missing client_id'));
 
-    it('Missing grant_type', () => expect(handleTokenRequest(request({}))).rejects.toBeOAuth2Error(OAuth2ErrorCode.unsupported_grant_type, 'Invalid grant_type'));
+    it('Missing grant_type', () => expect(handleTokenRequest(request({}))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'Missing grant_type'));
     it('Invalid grant_type', () => expect(handleTokenRequest(request({ grant_type: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.unsupported_grant_type, 'Invalid grant_type'));
 
     describe('authorization_code', () => {
@@ -150,7 +150,7 @@ describe('/api/token', () => {
 
       const ath = createHash('sha256').update(mockAuthorization.token).digest('base64url');
       await expect(handleTokenRequest(dpopRequest(await proof({ ath }))))
-        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'ath not allowed');
+        .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'ath not allowed');
     });
 
     it('requires proof for DPoP bound code', async () => {
@@ -175,8 +175,8 @@ describe('/api/token', () => {
     it('no challenge', () => expect(() => assertPKCECodeChallenge(null, undefined)).not.toThrow());
     it('verifier without challenge', () => expect(() => assertPKCECodeChallenge(null, 'foobar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier provided, but authorization request did not include code_challenge'));
     it('missing verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', undefined)).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'code_verifier missing'));
-    it('unknown method', () => expect(() => assertPKCECodeChallenge('foo:challenge', 'bar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'Unsupported code challenge'));
-    it('wrong verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', 'wrong')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'code challenge verification failed'));
+    it('unknown method', () => expect(() => assertPKCECodeChallenge('foo:challenge', 'bar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Unsupported code challenge'));
+    it('wrong verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', 'wrong')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code challenge verification failed'));
     it('success', () => expect(() => assertPKCECodeChallenge('S256:w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI', 'foobar')).not.toThrow());
   });
 });

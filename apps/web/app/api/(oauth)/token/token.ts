@@ -15,6 +15,7 @@ const ACCESS_TOKEN_EXPIRATION = 604800;
 export async function handleTokenRequest({ headers, params, requestAuthorization, url }: OAuth2RequestHandlerProps): Promise<TokenResponse> {
   // get grant_type
   const grant_type = params['grant_type'];
+  assert(grant_type, OAuth2ErrorCode.invalid_request, 'Missing grant_type');
   assert(isValidGrantType(grant_type), OAuth2ErrorCode.unsupported_grant_type, 'Invalid grant_type');
 
   // get client_id from params
@@ -108,7 +109,7 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
 
     case 'refresh_token': {
       // refresh tokens can only be used by confidential clients
-      assert(client.type === ClientType.Confidential, OAuth2ErrorCode.invalid_request, 'refresh_token can only be used by confidential clients');
+      assert(client.type === ClientType.Confidential, OAuth2ErrorCode.unauthorized_client, 'refresh_token can only be used by confidential clients');
 
       // get refresh token
       const refresh_token = params['refresh_token'];
@@ -201,9 +202,10 @@ export function assertPKCECodeChallenge(codeChallenge: string | null, codeVerifi
   switch(method) {
     case 'S256': {
       const hash = createHash('sha256').update(codeVerifier).digest('base64url');
-      return assert(challenge === hash, OAuth2ErrorCode.invalid_request, 'code challenge verification failed');
+      // RFC 7636 §4.6: a failed verification is an invalid_grant error
+      return assert(challenge === hash, OAuth2ErrorCode.invalid_grant, 'code challenge verification failed');
     }
     default:
-      throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'Unsupported code challenge' });
+      throw new OAuth2Error(OAuth2ErrorCode.invalid_grant, { description: 'Unsupported code challenge' });
   }
 }

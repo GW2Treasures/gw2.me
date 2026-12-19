@@ -28,15 +28,16 @@ export async function handleParRequest({ params, requestAuthorization, headers, 
       throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'dpop_jkt and the DPoP header must match if using both' });
     }
 
-    console.log('Using DPoP in PAR');
-
     // bind the auth request to the public key used in the DPoP proof
     params.dpop_jkt = dpop.jkt;
   }
 
   // verify authorization request
   const { request, error } = await validateRequest(params, true);
-  assert(error === undefined, OAuth2ErrorCode.invalid_request, error);
+
+  if(error !== undefined) {
+    throw error;
+  }
 
   // create authorization request
   const authorizationRequest = await createAuthorizationRequest(AuthorizationRequestType.OAuth2_PAR, request);

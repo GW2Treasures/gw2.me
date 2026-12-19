@@ -1,6 +1,6 @@
 import { corsHeaders } from '@/lib/cors-header';
 import { assert, tryOrFail } from '@/lib/oauth/assert';
-import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
+import { getOAuth2ErrorStatus, OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestAuthorization, RequestAuthorization } from './auth';
 import { getUrlFromRequest } from '@/lib/url';
@@ -23,7 +23,9 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       }, OAuth2ErrorCode.invalid_request, 'Could not parse Content-Type');
 
       // get form data and convert to object
-      const params = await request.formData();
+      const params = await request.formData().catch(() => {
+        throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'Could not parse request body' });
+      });
       const parsedParams = Object.fromEntries(Array.from(params.entries()).filter(([, value]) => typeof value === 'string')) as Record<string, string | undefined>;
 
       // authorize client
@@ -50,12 +52,9 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       console.error(error);
 
       if(error instanceof OAuth2Error) {
-        // TODO: use better http status based on error.code
-        // TODO: include WWW-Authenticate if missing authentication (see https://datatracker.ietf.org/doc/html/rfc6750#section-3)
-        // TODO: include WWW-Authenticate if missing DPoP (see https://datatracker.ietf.org/doc/html/rfc9449)
         return NextResponse.json(
           { error: error.code, error_description: error.description },
-          { status: 500, headers: responseHeaders(request) }
+          { status: getStatus(error, request), headers: { ...responseHeaders(request), ...errorHeaders(error, request) }}
         );
       }
 
@@ -73,6 +72,29 @@ export function handleOptionsRequest() {
       headers: corsHeaders(request)
     });
   };
+}
+
+/**
+ * RFC 6749 §5.2: `invalid_client` MUST use 401 and include `WWW-Authenticate` if the client
+ * tried to authenticate using the `Authorization` header. Without that header there is no
+ * scheme to challenge, so 400 is returned instead (401 without `WWW-Authenticate` is invalid HTTP).
+ */
+function isAuthorizationHeaderChallenge(error: OAuth2Error, request: NextRequest) {
+  return error.code === OAuth2ErrorCode.invalid_client && error.httpStatus === undefined && request.headers.has('Authorization');
+}
+
+function getStatus(error: OAuth2Error, request: NextRequest) {
+  if(error.code === OAuth2ErrorCode.invalid_client && error.httpStatus === undefined) {
+    return isAuthorizationHeaderChallenge(error, request) ? 401 : 400;
+  }
+
+  return getOAuth2ErrorStatus(error);
+}
+
+function errorHeaders(error: OAuth2Error, request: NextRequest): Record<string, string> {
+  return isAuthorizationHeaderChallenge(error, request)
+    ? { 'WWW-Authenticate': 'Basic realm="gw2.me", charset="UTF-8"' }
+    : {};
 }
 
 /** Include CORS headers and `Cache-Control: no-store` */
