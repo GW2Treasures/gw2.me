@@ -35,8 +35,6 @@ export const LoginButton: FC = () => {
       // generate challenge
       const { options, challenge } = await getAuthenticationOptions({ ignoreRememberedUser: true });
 
-      console.log({ options, challenge });
-
       const authentication = await startAuthentication({
         optionsJSON: options,
         overrideGetOptions: (opts) => {

@@ -44,7 +44,6 @@ export function steam(): ProviderConfig | undefined {
       const verifyResponse = await fetch(`${STEAM_OPENID_ENDPOINT}?${verifySearchParams.toString()}`).then((r) => r.text());
 
       if(verifyResponse !== 'ns:http://specs.openid.net/auth/2.0\nis_valid:true\n') {
-        console.log(JSON.stringify(verifyResponse));
         throw new Error('Invalid openid authorization');
       }
 

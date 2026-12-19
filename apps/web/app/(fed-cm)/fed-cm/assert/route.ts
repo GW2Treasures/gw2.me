@@ -26,7 +26,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
 
     // get data from request
     const formData = await request.formData();
-    console.log('[fed-cm/assert] request', formData);
 
     // parse request data
     const identityAssertionRequest = parseIdentityAssertionRequest(formData);

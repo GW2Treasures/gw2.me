@@ -87,8 +87,6 @@ export async function getAuthenticationOptions({ ignoreRememberedUser }: Authent
 }
 
 export async function submitRegistration(params: RegistrationParams & { returnTo?: string }, challengeJwt: string, registration: RegistrationResponseJSON) {
-  console.log(registration); // TODO: remove
-
   const { origin, rpID } = getRelyingParty();
   const { challenge, webAuthnUserId } = await verifyChallengeJwt(challengeJwt);
 
@@ -99,8 +97,6 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
     requireUserVerification: true,
     response: registration
   });
-
-  console.log(verification); // TODO: remove
 
   if(!verification.verified || !verification.registrationInfo || !webAuthnUserId) {
     throw new Error('Verification failed');

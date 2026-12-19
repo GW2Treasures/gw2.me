@@ -8,8 +8,6 @@ import { validateRequest } from '@/app/(authorize)/oauth2/authorize/validate';
 import { OAuth2RequestHandlerProps } from '../../../api/(oauth)/request';
 
 export async function handleParRequest({ params, requestAuthorization, headers, url }: OAuth2RequestHandlerProps): Promise<PushedAuthorizationRequestResponse> {
-  console.log(params);
-
   // get client_id from params
   const client_id = params.client_id;
   assert(client_id, OAuth2ErrorCode.invalid_request, 'Missing client_id');
@@ -20,8 +18,6 @@ export async function handleParRequest({ params, requestAuthorization, headers, 
 
   // PAR can use the DPoP header instead of the dpop_jkt param to DPoP bind the authorization request (https://datatracker.ietf.org/doc/html/rfc9449#section-10.1)
   const dpopHeader = headers.get('DPoP');
-
-  console.log(Object.fromEntries(headers.entries()));
 
   if(dpopHeader) {
     // verify the proof
