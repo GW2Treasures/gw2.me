@@ -3,7 +3,7 @@ import { Scope, UserResponse } from '@gw2me/client';
 import { NextResponse } from 'next/server';
 import { OptionsHandler, withAuthorization } from '../auth';
 import { Authorization } from '@gw2me/database';
-import { ApiError, ApiErrorCode } from '../error';
+import { ApiError, ApiErrorCode } from '../api-error';
 
 export const GET = withAuthorization([Scope.Identify])(
   async (authorization: Authorization) => {

@@ -4,7 +4,7 @@ import { dbMock } from '@/lib/db.mock';
 import { Scope } from '@gw2me/client';
 import { Authorization } from '@gw2me/database';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
-import { ApiErrorCode } from './error';
+import { ApiErrorCode } from './api-error';
 import { GET as getUser } from './user/route';
 import { POST as postSettings } from './user/settings/route';
 import { GET as getSubtoken } from './accounts/[id]/subtoken/route';

@@ -7,7 +7,7 @@ import { Scope } from '@gw2me/client';
 import { Authorization, AuthorizationType } from '@gw2me/database';
 import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiError } from './error';
+import { ApiError } from './api-error';
 
 type AuthorizedRouteHandler<Context> =
  | ((authorization: Authorization) => Promise<Response>)

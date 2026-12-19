@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getApplicationGrantByAuthorization, OptionsHandler, withAuthorization } from '../../auth';
 import { Authorization } from '@gw2me/database';
 import { MIMEType } from 'node:util';
-import { ApiError, ApiErrorCode } from '../../error';
+import { ApiError, ApiErrorCode } from '../../api-error';
 
 export const POST = withAuthorization([Scope.Identify])(
   async (authorization: Authorization, request: NextRequest) => {

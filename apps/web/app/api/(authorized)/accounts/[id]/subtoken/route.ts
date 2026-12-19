@@ -5,7 +5,7 @@ import { Gw2Scopes, OptionsHandler, withAuthorization } from '../../../auth';
 import { Authorization } from '@gw2me/database';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
 import { scopeToPermissions } from '@/lib/scope';
-import { ApiError, ApiErrorCode } from '../../../error';
+import { ApiError, ApiErrorCode } from '../../../api-error';
 
 export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>>({ oneOf: Gw2Scopes })(
   async (authorization: Authorization, request, { params }) => {
