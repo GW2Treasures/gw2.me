@@ -27,7 +27,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0"
   }
