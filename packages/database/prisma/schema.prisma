@@ -82,7 +82,16 @@ model UserSession {
   createdAt DateTime @default(now())
   lastUsed  DateTime @default(now())
 
+  /// SHA-256 hash (base64url) of the current refresh token; null = legacy session (cookie holds the id)
+  refreshToken          String?
+  /// SHA-256 hash (base64url) of the next refresh token, sent to the browser but not used yet.
+  /// It replaces `refreshToken` once the browser uses it, so a lost response never invalidates the current token.
+  nextRefreshToken      String?
+  /// When `refreshToken` was last set (login, legacy adoption, or the next token was used)
+  refreshTokenRotatedAt DateTime?
+
   @@index([userId])
+  @@index([lastUsed])
 }
 
 model UserProvider {

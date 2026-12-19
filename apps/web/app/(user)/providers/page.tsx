@@ -20,13 +20,15 @@ import { NoticeContext } from '@/components/NoticeContext/NoticeContext';
 import { ProviderIcon, ProviderName } from '@/components/Provider/Provider';
 import styles from './page.module.css';
 import { SignalPasskeys } from '@/components/Passkey/SignalPasskeys';
+import { sessionValidWhere } from '@/lib/session-expiry';
 
 const getUserData = cache(async () => {
   const currentSession = await getSessionOrRedirect();
 
   const [sessions, providers] = await Promise.all([
     db.userSession.findMany({
-      where: { userId: currentSession.userId },
+      where: { userId: currentSession.userId, ...sessionValidWhere(new Date()) },
+      select: { id: true, info: true, createdAt: true, lastUsed: true },
       orderBy: { lastUsed: 'desc' }
     }),
 
