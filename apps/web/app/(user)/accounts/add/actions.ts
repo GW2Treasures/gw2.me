@@ -5,6 +5,7 @@ import { getApiKeyVerificationName } from '@/lib/api-key-verification-name';
 import { db } from '@/lib/db';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
 import { getSessionOrRedirect } from '@/lib/session';
+import { getSafeReturnTo } from '@/lib/return-to';
 import { redirect } from 'next/navigation';
 
 const apiKeyRegex = /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{20}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/;
@@ -107,5 +108,6 @@ export async function addAccount(returnTo: string | undefined, requireVerificati
     return { error: 'Could not save api token' };
   }
 
-  redirect(returnTo ?? `/accounts/${accountId}`);
+  // `returnTo` is a bound argument sent by the client, so only allow same-origin paths
+  redirect(getSafeReturnTo(returnTo) ?? `/accounts/${accountId}`);
 }

@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import { getFormDataString } from '@/lib/form-data';
 import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { getSession } from '@/lib/session';
+import { getSafeReturnTo } from '@/lib/return-to';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitButton';
 import { Form, FormState } from '@gw2treasures/ui/components/Form/Form';
@@ -56,5 +57,6 @@ async function addEmail(returnTo: undefined | string, _: FormState, formData: Fo
     return { error: 'Could not save email' };
   }
 
-  redirect(returnTo ?? '/profile');
+  // `returnTo` is a bound argument sent by the client, so only allow same-origin paths
+  redirect(getSafeReturnTo(returnTo) ?? '/profile');
 }

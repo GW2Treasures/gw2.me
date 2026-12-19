@@ -10,7 +10,7 @@ import { cookies } from 'next/headers';
 import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse, userAgent } from 'next/server';
 import { handleNewEmail } from './email';
-import { getBaseUrl } from '@/lib/url';
+import { getUrl } from '@/lib/url';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     return errorRedirect(await getSession() ? '/providers' : '/login');
   }
 
-  // handle return url
+  // handle return url (`parseLoginStateCookie` only returns same-origin paths)
   let returnUrl = loginState.returnTo;
 
   let requestType: UserProviderRequestType | undefined;
@@ -189,7 +189,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
     // redirect
     return NextResponse.redirect(
-      new URL(returnUrl, authRequest.redirect_uri),
+      getUrl(returnUrl),
       { headers: { 'Set-Login': 'logged-in' }}
     );
   } catch(error) {
@@ -218,7 +218,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
  */
 async function errorRedirect(url: string) {
   return NextResponse.redirect(
-    new URL(url, getBaseUrl()),
+    getUrl(url),
     await getSession() ? undefined : { headers: { 'Set-Login': 'logged-out' }}
   );
 }

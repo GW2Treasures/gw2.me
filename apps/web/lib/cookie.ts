@@ -3,6 +3,7 @@ import { createJwt } from './jwt';
 import type { LoginError } from '@/app/login/form';
 import { getBaseUrl } from './url';
 import { SESSION_JWT_LIFETIME } from './session-jwt';
+import { getSafeReturnTo } from './return-to';
 
 /** Cookies are scoped to the hostname of the configured `BASE_URL`. */
 function cookieDomain(): string {
@@ -137,7 +138,8 @@ export function parseLoginStateCookie(value: string | undefined): { returnTo?: s
       return undefined;
     }
 
-    const returnTo = 'returnTo' in parsed && typeof parsed.returnTo === 'string' ? parsed.returnTo : undefined;
+    // only allow same-origin paths (prevents open redirects)
+    const returnTo = 'returnTo' in parsed ? getSafeReturnTo(parsed.returnTo) : undefined;
     return { returnTo };
   } catch {
     return undefined;

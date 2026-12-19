@@ -25,6 +25,7 @@ import { createSession } from '@/lib/session-create';
 import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
 import { getRelyingParty } from './utils.server';
+import { getSafeReturnTo } from '@/lib/return-to';
 
 export type RegistrationParams =
   | { type: 'add' }
@@ -188,8 +189,8 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
 
   revalidatePath('/providers');
   // redirect
-  // TODO: verify returnTo to only redirect to to trusted URLs
-  redirect(params.returnTo ?? (params.type === 'add' ? '/providers' : '/profile'));
+  // only allow same-origin paths for `returnTo` (prevents open redirects)
+  redirect(getSafeReturnTo(params.returnTo) ?? (params.type === 'add' ? '/providers' : '/profile'));
 }
 
 export type SubmitAuthenticationResult =
