@@ -20,7 +20,7 @@ import { cookies, headers } from 'next/headers';
 import { getPreviousUser } from '@/app/login/form';
 import { Passkey, UserProviderType } from '@gw2me/database';
 import { revalidatePath } from 'next/cache';
-import { LoginErrorCookieName, userCookie } from '@/lib/cookie';
+import { deleteLoginErrorCookie, userCookie } from '@/lib/cookie';
 import { createSession } from '@/lib/session-create';
 import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
@@ -183,7 +183,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
 
     const cookieStore = await cookies();
     cookieStore.set(await userCookie(userId));
-    cookieStore.delete(LoginErrorCookieName);
+    deleteLoginErrorCookie(cookieStore);
   }
 
   revalidatePath('/providers');
@@ -264,7 +264,7 @@ export async function submitAuthentication(challengeJwt: string, authentication:
 
   const cookieStore = await cookies();
   cookieStore.set(await userCookie(passkey.userId));
-  cookieStore.delete(LoginErrorCookieName);
+  deleteLoginErrorCookie(cookieStore);
 
   // load all passkeys to signal known credentials to the browser
   const passkeys = await db.passkey.findMany({

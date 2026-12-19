@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { deleteSessionCookies, LoginErrorCookieName, SessionCookieName } from '@/lib/cookie';
+import { deleteLoginErrorCookie, deleteSessionCookies, SessionCookieName } from '@/lib/cookie';
 import { getSession } from '@/lib/session';
 import { parseSessionToken } from '@/lib/session-token';
 import { cookies } from 'next/headers';
@@ -28,7 +28,7 @@ export async function POST() {
 
   // delete session cookies
   deleteSessionCookies(cookieStore);
-  cookieStore.delete(LoginErrorCookieName);
+  deleteLoginErrorCookie(cookieStore);
 
   // set cookie to show logout notification
   cookieStore.set('logout', '1', { expires: expiresAt(5), httpOnly: true, path: '/login', secure: true });
