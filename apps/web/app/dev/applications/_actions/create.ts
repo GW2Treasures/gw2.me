@@ -29,6 +29,12 @@ export async function createApplication(_: FormState, data: FormData): Promise<F
     return { error: 'Invalid email' };
   }
 
+  // make sure the email belongs to the user and is verified
+  const ownsEmail = await db.userEmail.count({ where: { id: email, userId: session.userId, verified: true }});
+  if(ownsEmail !== 1) {
+    return { error: 'Invalid email' };
+  }
+
   let applicationId: string;
 
   try {
