@@ -116,6 +116,7 @@ describe('/api/token', () => {
 
   describe('PKCE challenge', () => {
     it('no challenge', () => expect(() => assertPKCECodeChallenge(null, undefined)).not.toThrow());
+    it('verifier without challenge', () => expect(() => assertPKCECodeChallenge(null, 'foobar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier provided, but authorization request did not include code_challenge'));
     it('missing verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', undefined)).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'code_verifier missing'));
     it('unknown method', () => expect(() => assertPKCECodeChallenge('foo:challenge', 'bar')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'Unsupported code challenge'));
     it('wrong verifier', () => expect(() => assertPKCECodeChallenge('S256:challenge', 'wrong')).toThrowOAuth2Error(OAuth2ErrorCode.invalid_request, 'code challenge verification failed'));

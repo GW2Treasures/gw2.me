@@ -183,6 +183,9 @@ function isValidGrantType(grant_type: string | undefined): grant_type is 'author
 export function assertPKCECodeChallenge(codeChallenge: string | null, codeVerifier: string | undefined): void {
   // no challenge needs to be completed
   if(!codeChallenge) {
+    // a code_verifier without a code_challenge in the authorization request must be rejected
+    // to prevent PKCE downgrade attacks (RFC 9700 §2.1.1)
+    assert(codeVerifier === undefined, OAuth2ErrorCode.invalid_grant, 'code_verifier provided, but authorization request did not include code_challenge');
     return;
   }
 
