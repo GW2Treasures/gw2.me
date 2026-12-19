@@ -13,8 +13,6 @@ export function createChallengeJwt(data: PublicKeyCredentialCreationOptionsJSON 
 
 export async function verifyChallengeJwt(challengeJwt: string): Promise<{ webAuthnUserId?: string, challenge: string }> {
   try {
-    console.log(challengeJwt);
-
     const { sub, challenge }: { sub?: string, challenge: string } = await verifyJwt(challengeJwt, { requiredClaims: ['challenge'] });
     return { webAuthnUserId: sub, challenge };
   } catch(e) {
