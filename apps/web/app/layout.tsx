@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Bitter } from 'next/font/google';
 import localFont from 'next/font/local';
 
@@ -7,6 +8,7 @@ import './variables.css';
 import styles from './layout.module.css';
 import Link from 'next/link';
 import { getSession } from '@/lib/session';
+import { getBaseUrl } from '@/lib/url';
 import { Icon, cx } from '@gw2treasures/ui';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { DataTableContext } from '@gw2treasures/ui/components/Table/DataTableContext';
@@ -73,11 +75,19 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   );
 }
 
-export const metadata = {
-  title: {
-    template: '%s · gw2.me',
-    default: ''
-  },
-  description: 'Securely manage GW2 API access',
-  keywords: ['gw2.me', 'Guild Wars 2', 'GW2', 'API key', 'GW2 API', 'OAuth', 'OAuth 2', 'login', 'authorization', 'subtoken', 'FedCM'],
-};
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: getBaseUrl(),
+    title: {
+      template: '%s · gw2.me',
+      default: ''
+    },
+    description: 'Securely manage GW2 API access',
+    keywords: ['gw2.me', 'Guild Wars 2', 'GW2', 'API key', 'GW2 API', 'OAuth', 'OAuth 2', 'login', 'authorization', 'subtoken', 'FedCM'],
+    openGraph: {
+      type: 'website',
+      siteName: 'gw2.me',
+      locale: 'en_US',
+    },
+  };
+}
