@@ -79,4 +79,5 @@ export const metadata = {
     default: ''
   },
   description: 'Securely manage GW2 API access',
+  keywords: ['gw2.me', 'Guild Wars 2', 'GW2', 'API key', 'GW2 API', 'OAuth', 'OAuth 2', 'login', 'authorization', 'subtoken', 'FedCM'],
 };
