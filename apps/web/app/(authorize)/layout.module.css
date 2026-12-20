@@ -9,7 +9,7 @@
   margin: 32px auto;
   padding: 16px;
   box-shadow: var(--shadow);
-  border-radius: 2px;
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -47,8 +47,4 @@
 .subTitle {
   color: var(--color-text-muted);
   align-self: start;
-}
-
-.image {
-  border-radius: 2px;
 }

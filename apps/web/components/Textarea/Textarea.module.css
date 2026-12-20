@@ -1,6 +1,6 @@
 .textarea {
   border: 2px solid var(--color-border-dark);
-  border-radius: 2px;
+  border-radius: 4px;
   background-color: var(--color-background);
   font: inherit;
   color: var(--color-text);
@@ -11,15 +11,12 @@
   width: 100%;
   min-height: 100px;
   line-height: 1.5;
+  field-sizing: content;
 }
 
 .textarea:focus {
   border-color: var(--color-focus);
   outline: none;
-}
-
-.textarea[type="search"] {
-  border-radius: 18px;
 }
 
 .textarea[readonly] {
