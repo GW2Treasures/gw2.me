@@ -3,25 +3,64 @@ import { accessCookie, AccessCookieName, authCookie, deleteSessionCookies, Sessi
 import { SessionHeaderName } from '@/lib/session-header';
 import { verifySessionJwt } from '@/lib/session-jwt';
 import { refreshSession } from '@/lib/session-refresh';
+import { getUrl } from '@/lib/url';
 
 /**
- * Paths that never use the session, so the proxy doesn't verify or refresh it there:
- * - /api/ (authenticated with bearer tokens / client credentials)
- * - /.well-known/ (static metadata)
- * - /oauth2/par (called by app servers)
- * - /_next/static/, /_next/image (static files)
- * - /icon.svg, /robots.txt, /sitemap.xml (metadata files)
+ * Creates a function that checks if a pathname matches any of the given patterns.
+ * Patterns use the URLPattern syntax: `/a/*` matches everything below `/a/`, `/a{/*}?` matches `/a` and everything below it,
+ * and `:name` matches a single path segment.
+ */
+function matchPathname(patterns: string[]) {
+  const compiled = patterns.map((pathname) => new URLPattern({ pathname }));
+
+  return (pathname: string) => compiled.some((pattern) => pattern.test({ pathname }));
+}
+
+/**
+ * Paths that never use the session, so the proxy doesn't verify or refresh it there.
  *
  * The proxy still runs there to remove the session header: unknown paths below these prefixes
  * render the not-found page (with the root layout) and can call server actions.
  */
-const sessionlessPathRegex = /^\/(?:(?:api|\.well-known|_next\/static)\/|(?:oauth2\/par|_next\/image|icon\.svg|robots\.txt|sitemap\.xml)$)/;
+const isSessionlessPath = matchPathname([
+  // authenticated with bearer tokens / client credentials
+  '/api/*',
+  // static metadata
+  '/.well-known/*',
+  // called by app servers
+  '/oauth2/par',
+  // static files
+  '/_next/static/*',
+  '/_next/image',
+  // metadata files
+  '/icon.svg',
+  '/robots.txt',
+  '/sitemap.xml',
+]);
 
 /**
  * Paths that send their own `Set-Login` header (login callback, logout).
  * Next keeps the proxy's header if both set it, so the proxy must not send `logged-out` there.
  */
-const setLoginPathRegex = /^\/(?:auth\/callback\/[^/]+|logout)$/;
+const isSetLoginPath = matchPathname([
+  '/auth/callback/:provider',
+  '/logout',
+]);
+
+/**
+ * Pages that require a login, so the proxy redirects logged out users to /login.
+ * Redirecting before rendering keeps this a real HTTP redirect that works without JavaScript,
+ * even once a page streams (a `redirect()` in a page is sent after the response already started with 200).
+ * The pages still check the session themselves (`getSessionOrRedirect`).
+ */
+const isLoginRequiredPath = matchPathname([
+  '/profile',
+  '/accounts{/*}?',
+  '/providers{/*}?',
+  '/applications',
+  '/emails/add',
+  '/dev/applications{/*}?',
+]);
 
 /**
  * Verifies the session JWT (`gw2me-access` cookie) and passes it to the app in the `x-gw2me-session` request header.
@@ -35,7 +74,11 @@ export async function proxy(request: NextRequest) {
 
   const next = () => NextResponse.next({ request: { headers: requestHeaders }});
 
-  if(sessionlessPathRegex.test(request.nextUrl.pathname)) {
+  // only redirect page loads, server actions POST to the page url and check the session themselves
+  const loginRequired = (request.method === 'GET' || request.method === 'HEAD') && isLoginRequiredPath(request.nextUrl.pathname);
+  const nextOrLogin = () => loginRequired ? NextResponse.redirect(getUrl('/login')) : next();
+
+  if(isSessionlessPath(request.nextUrl.pathname)) {
     return next();
   }
 
@@ -51,7 +94,7 @@ export async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get(SessionCookieName)?.value;
 
   if(!refreshToken) {
-    return next();
+    return nextOrLogin();
   }
 
   // refresh tokens are rotated deferred (see `refreshSession`), so this is safe even if the response never reaches the browser
@@ -65,11 +108,11 @@ export async function proxy(request: NextRequest) {
   }
 
   if(!result.success) {
-    const response = next();
+    const response = nextOrLogin();
     deleteSessionCookies(response.cookies);
 
     // update the FedCM login status, otherwise the browser shows a mismatch dialog the next time FedCM is used
-    if(!setLoginPathRegex.test(request.nextUrl.pathname)) {
+    if(!isSetLoginPath(request.nextUrl.pathname)) {
       response.headers.set('Set-Login', 'logged-out');
     }
     return response;
