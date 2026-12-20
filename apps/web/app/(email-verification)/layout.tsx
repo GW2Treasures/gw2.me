@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import styles from '../(authorize)/layout.module.css';
 
 export default function EmailVerificationLayout({ children }: LayoutProps<'/'>) {
@@ -9,3 +10,7 @@ export default function EmailVerificationLayout({ children }: LayoutProps<'/'>) 
     </div>
   );
 }
+
+export const metadata: Metadata = {
+  robots: { index: false },
+};

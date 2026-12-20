@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fedcm/server": "0.0.5",
+    "@fontsource/bitter": "5.3.1",
     "@gw2api/fetch": "0.5.0",
     "@gw2me/client": "workspace:*",
     "@gw2me/database": "workspace:*",

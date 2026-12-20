@@ -1,13 +1,28 @@
 import { MetadataRoute } from 'next';
+import { getUrl } from '@/lib/url';
+
+// `BASE_URL` is only available at runtime
+export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: 'https://gw2.me/' },
-    { url: 'https://gw2.me/login' },
-    { url: 'https://gw2.me/discover' },
-    { url: 'https://gw2.me/extension' },
-    { url: 'https://gw2.me/dev/docs' },
-    { url: 'https://gw2.me/legal' },
-    { url: 'https://gw2.me/privacy' },
-  ];
+    '/',
+    '/login',
+    '/discover',
+    '/extension',
+    '/dev/docs',
+    '/dev/docs/manage-apps',
+    '/dev/docs/access-tokens',
+    '/dev/docs/refresh-tokens',
+    '/dev/docs/gw2-api',
+    '/dev/docs/users',
+    '/dev/docs/scopes',
+    '/dev/docs/fed-cm',
+    '/dev/docs/best-practices',
+    '/dev/docs/branding',
+    '/dev/docs/api-reference',
+    '/dev/docs/libraries',
+    '/legal',
+    '/privacy',
+  ].map((path) => ({ url: getUrl(path).toString() }));
 }

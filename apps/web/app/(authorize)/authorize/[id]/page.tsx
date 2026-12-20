@@ -233,7 +233,7 @@ export async function generateMetadata({ params }: PageProps<'/authorize/[id]'>)
   const authRequest = await getPendingAuthorizationRequest(id);
 
   return {
-    title: `Authorize ${authRequest?.client.application.name}`
+    title: authRequest ? `Authorize ${authRequest.client.application.name}` : 'Authorize'
   };
 }
 

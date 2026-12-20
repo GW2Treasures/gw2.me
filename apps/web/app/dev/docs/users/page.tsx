@@ -78,4 +78,6 @@ export default function DevDocsGW2APIPage() {
 
 export const metadata = {
   title: 'Users',
+  description: 'Get details about users who authorized your application and store per-user settings with the gw2.me API.',
+  alternates: { canonical: '/dev/docs/users' },
 };

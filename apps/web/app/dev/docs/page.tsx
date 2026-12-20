@@ -107,4 +107,5 @@ export default function Docs() {
 export const metadata = {
   title: 'Developer Documentation',
   description: 'Documentation for integrating gw2.me',
+  alternates: { canonical: '/dev/docs' },
 };

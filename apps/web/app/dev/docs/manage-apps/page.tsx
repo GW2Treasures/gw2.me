@@ -133,4 +133,6 @@ export default function DevDocsRegisterAppPage() {
 
 export const metadata = {
   title: 'Manage Applications',
+  description: 'Register and configure your application and its OAuth clients to start using gw2.me.',
+  alternates: { canonical: '/dev/docs/manage-apps' },
 };

@@ -18,6 +18,7 @@ export default function Error({
 
   return (
     <PageLayout>
+      <title>Error · gw2.me</title>
       <Headline id="error">Something went wrong!</Headline>
       <Button onClick={() => reset()}>Try again</Button>
     </PageLayout>

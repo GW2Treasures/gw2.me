@@ -13,4 +13,6 @@ export default function DevDocsApiReferencePage() {
 
 export const metadata = {
   title: 'API Reference',
+  description: 'Reference documentation for the gw2.me API.',
+  alternates: { canonical: '/dev/docs/api-reference' },
 };

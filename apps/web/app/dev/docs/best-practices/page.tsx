@@ -36,4 +36,6 @@ export default function DevDocsScopePage() {
 
 export const metadata = {
   title: 'Best Practices',
+  description: 'Best practices for integrating gw2.me into your application.',
+  alternates: { canonical: '/dev/docs/best-practices' },
 };

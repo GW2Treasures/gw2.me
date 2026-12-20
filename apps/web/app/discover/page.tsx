@@ -46,4 +46,5 @@ export default async function DiscoverPage() {
 export const metadata: Metadata = {
   title: 'Discover',
   description: 'Discover applications with gw2.me integration',
+  alternates: { canonical: '/discover' },
 };

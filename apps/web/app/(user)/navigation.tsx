@@ -1,0 +1,21 @@
+'use client';
+
+import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
+import { useSelectedLayoutSegment } from 'next/navigation';
+import { ActiveButtonClass } from '@/components/Layout/NavLayout';
+import { Separator } from '@gw2treasures/ui/components/Layout/Separator';
+
+export function ProfileNavigation() {
+  const segment = useSelectedLayoutSegment();
+
+  return (
+    <>
+      <LinkButton appearance="menu" href="/profile" icon="user" className={segment === 'profile' ? ActiveButtonClass : undefined}>Profile</LinkButton>
+      <LinkButton appearance="menu" href="/accounts" icon="key" className={segment === 'accounts' ? ActiveButtonClass : undefined}>GW2 Accounts</LinkButton>
+      <LinkButton appearance="menu" href="/providers" icon="nametag" className={segment === 'providers' ? ActiveButtonClass : undefined}>Login Providers</LinkButton>
+      <LinkButton appearance="menu" href="/applications" icon="gw2me-outline" className={segment === 'applications' ? ActiveButtonClass : undefined}>Applications</LinkButton>
+      <Separator/>
+      <LinkButton appearance="menu" href="/dev/applications" icon="developer">Developer</LinkButton>
+    </>
+  );
+}

@@ -90,5 +90,6 @@ export default function PrivacyPage() {
 
 export const metadata = {
   title: 'Privacy Policy',
-  description: 'Last updated October 22, 2023',
+  description: 'Learn what information gw2.me collects, how it is used, and your rights under GDPR and CCPA.',
+  alternates: { canonical: '/privacy' },
 };
