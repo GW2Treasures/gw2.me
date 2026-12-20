@@ -81,4 +81,5 @@ export default function DevDocsScopePage() {
 
 export const metadata = {
   title: 'Branding',
+  description: 'Branding guidelines, logos and colors to use when referring to gw2.me in your application.',
 };

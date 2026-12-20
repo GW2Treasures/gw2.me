@@ -25,5 +25,5 @@ export default function LegalPage() {
 
 export const metadata = {
   title: 'Legal Notice',
-  description: 'Last updated October 22, 2023',
+  description: 'Legal notice for gw2.me, including contact details, liability and copyright information.',
 };

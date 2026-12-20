@@ -31,5 +31,6 @@ export default async function LoginPage() {
 }
 
 export const metadata = {
-  title: 'Login'
+  title: 'Login',
+  description: 'Log in to gw2.me to manage your Guild Wars 2 accounts and the applications you have authorized.',
 };

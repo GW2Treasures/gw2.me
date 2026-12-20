@@ -59,4 +59,5 @@ export default function DevDocsScopePage() {
 
 export const metadata = {
   title: 'Client Libraries',
+  description: 'Official and third-party client libraries and example projects for integrating gw2.me.',
 };

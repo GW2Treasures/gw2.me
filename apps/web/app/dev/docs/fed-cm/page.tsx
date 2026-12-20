@@ -105,4 +105,5 @@ export default function DevDocsFedCmPage() {
 
 export const metadata: Metadata = {
   title: 'Federated Credential Management (FedCM)',
+  description: 'Use Federated Credential Management (FedCM) to let users sign in to your website with gw2.me.',
 };
