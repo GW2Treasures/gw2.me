@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import styles from './layout.module.css';
 
 export default function AuthorizeLayout({ children }: LayoutProps<'/'>) {
@@ -9,3 +10,7 @@ export default function AuthorizeLayout({ children }: LayoutProps<'/'>) {
     </div>
   );
 }
+
+export const metadata: Metadata = {
+  robots: { index: false },
+};

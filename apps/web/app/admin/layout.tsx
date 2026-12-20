@@ -24,5 +24,6 @@ export const metadata = {
   title: {
     template: 'Admin: %s',
     default: ''
-  }
+  },
+  robots: { index: false },
 };
