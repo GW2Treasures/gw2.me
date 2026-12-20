@@ -1,9 +1,10 @@
 import { UserProviderType } from '@gw2me/database';
 import { ProviderConfig, getJsonIfOk } from './providers';
+import { env } from '@/lib/env';
 import { getSteamReturnTo, STEAM_OPENID_ENDPOINT, verifySteamAssertion } from './steam-openid';
 
-export function steam(): ProviderConfig | undefined {
-  const apiKey = process.env.STEAM_API_KEY;
+export async function steam(): Promise<ProviderConfig | undefined> {
+  const apiKey = await env('STEAM_API_KEY', { optional: true });
 
   // make sure steam is configured
   if(!apiKey) {

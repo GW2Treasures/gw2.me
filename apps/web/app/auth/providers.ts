@@ -38,14 +38,50 @@ export interface ProviderProfile {
 
 type OAuth2ProviderType = Exclude<UserProviderType, 'passkey'>;
 
-// map user provider keys to provider configs
-export const providers: Record<string, ProviderConfig | undefined> = {
-  [UserProviderType.discord]: discord(),
-  [UserProviderType.github]: github(),
-  [UserProviderType.steam]: steam(),
-  [UserProviderType.google]: google(),
-  [UserProviderType.epicgames]: epicgames(),
-} satisfies Record<OAuth2ProviderType, ProviderConfig | undefined>;
+// map user provider keys to functions creating the provider configs
+const providers = {
+  [UserProviderType.discord]: discord,
+  [UserProviderType.github]: github,
+  [UserProviderType.steam]: steam,
+  [UserProviderType.google]: google,
+  [UserProviderType.epicgames]: epicgames,
+} satisfies Record<OAuth2ProviderType, () => Promise<ProviderConfig | undefined>>;
+
+/** Cache of the created provider configs, so each provider is only created (and logged as disabled) once */
+const providerCache = new Map<OAuth2ProviderType, Promise<ProviderConfig | undefined>>();
+
+function createProvider(type: OAuth2ProviderType): Promise<ProviderConfig | undefined> {
+  let config = providerCache.get(type);
+
+  if(!config) {
+    config = providers[type]();
+    providerCache.set(type, config);
+
+    // don't cache failures, so the next call can try again
+    config.catch(() => providerCache.delete(type));
+  }
+
+  return config;
+}
+
+/**
+ * Returns the config of the provider `type`.
+ * Returns `undefined` if `type` is not a provider or the provider is not configured.
+ * The config is read from env variables, so this is only available at runtime.
+ */
+export function getProvider(type: string): Promise<ProviderConfig | undefined> {
+  return Object.hasOwn(providers, type)
+    ? createProvider(type as OAuth2ProviderType)
+    : Promise.resolve(undefined);
+}
+
+/** Returns the configs of all providers, `undefined` for providers that are not configured */
+export async function getProviders(): Promise<Record<OAuth2ProviderType, ProviderConfig | undefined>> {
+  const types = Object.keys(providers) as OAuth2ProviderType[];
+  const configs = await Promise.all(types.map(createProvider));
+
+  return Object.fromEntries(types.map((type, i) => [type, configs[i]])) as Record<OAuth2ProviderType, ProviderConfig | undefined>;
+}
 
 export function getJsonIfOk(response: Response) {
   if(!response.ok) {

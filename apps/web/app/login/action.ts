@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { getSessionOrRedirect } from '@/lib/session';
 import { getUrl } from '@/lib/url';
 import { UserProviderRequestType } from '@gw2me/database';
-import { providers } from '@/app/auth/providers';
+import { getProvider } from '@/app/auth/providers';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -23,7 +23,7 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   const provider = getFormDataString(payload, 'provider');
 
   // get provider config
-  const providerConfig = provider && providers[provider];
+  const providerConfig = provider ? await getProvider(provider) : undefined;
 
   // make sure provider exists and is configured
   if(!providerConfig) {

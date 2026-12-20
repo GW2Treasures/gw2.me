@@ -9,7 +9,7 @@ import { Button, LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { revalidatePath } from 'next/cache';
 import { FormatDate } from '@/components/Format/FormatDate';
 import { UserProviderType } from '@gw2me/database';
-import { providers as availableProviders } from '@/app/auth/providers';
+import { getProviders } from '@/app/auth/providers';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
 import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { login } from '@/app/login/action';
@@ -48,6 +48,7 @@ const getUserData = cache(async () => {
 export default async function ProfilePage() {
   const { currentSession, sessions, providers } = await getUserData();
   const providerError = await getLoginErrorCookieValue();
+  const availableProviders = await getProviders();
 
   const Providers = createDataTable(providers, ({ provider, providerAccountId }) => `${provider}.${providerAccountId}`);
 

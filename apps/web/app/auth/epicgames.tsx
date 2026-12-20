@@ -1,9 +1,10 @@
 import { UserProviderType } from '@gw2me/database';
 import { ProviderConfig, getJsonIfOk } from './providers';
+import { env } from '@/lib/env';
 
-export function epicgames(): ProviderConfig | undefined {
-  const client_id = process.env.EPIC_GAMES_CLIENT_ID;
-  const client_secret = process.env.EPIC_GAMES_CLIENT_SECRET;
+export async function epicgames(): Promise<ProviderConfig | undefined> {
+  const client_id = await env('EPIC_GAMES_CLIENT_ID', { optional: true });
+  const client_secret = await env('EPIC_GAMES_CLIENT_SECRET', { optional: true });
 
   // make sure provider is configured
   if(!client_id || !client_secret) {
