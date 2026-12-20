@@ -12,7 +12,7 @@
   "dependencies": {
     "@gw2me/client": "workspace:*",
     "@gw2treasures/icons": "0.1.4",
-    "@gw2treasures/ui": "0.5.1",
+    "@gw2treasures/ui": "0.5.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -9,7 +9,7 @@
 .iconBox {
   background-color: #f4f4f4;
   padding: 32px;
-  border-radius: 2px;
+  border-radius: 4px;
   --icon-size: 32px;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .loginExample > img {
-  border-radius: 2px 2px 0 0;
+  border-radius: 4px 4px 0 0;
   max-width: 100%;
   height: auto;
 }
