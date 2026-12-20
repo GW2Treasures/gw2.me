@@ -78,6 +78,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
 export function generateMetadata(): Metadata {
   return {
     metadataBase: getBaseUrl(),
+    applicationName: 'gw2.me',
     title: {
       template: '%s · gw2.me',
       default: ''
@@ -89,6 +90,7 @@ export function generateMetadata(): Metadata {
       siteName: 'gw2.me',
       locale: 'en_US',
     },
+    formatDetection: { address: false, date: false, email: false, telephone: false, url: false },
   };
 }
 
