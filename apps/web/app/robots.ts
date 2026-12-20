@@ -11,9 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/api',
-        '/auth',
-        '/authorize',
-        '/fed-cm',
+        '/auth/',
       ]
     },
     sitemap: getUrl('/sitemap.xml').toString(),
