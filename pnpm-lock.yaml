@@ -204,8 +204,8 @@ importers:
         specifier: 0.1.4
         version: 0.1.4(react@19.3.1)
       '@gw2treasures/ui':
-        specifier: 0.5.1
-        version: 0.5.1(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.5.2
+        version: 0.5.2(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -265,8 +265,8 @@ importers:
         specifier: 0.1.4
         version: 0.1.4(react@19.3.1)
       '@gw2treasures/ui':
-        specifier: 0.5.1
-        version: 0.5.1(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.5.2
+        version: 0.5.2(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -347,8 +347,8 @@ importers:
         specifier: 0.1.4
         version: 0.1.4(react@19.3.1)
       '@gw2treasures/ui':
-        specifier: 0.5.1
-        version: 0.5.1(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.5.2
+        version: 0.5.2(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@prisma/client':
         specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.12)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
@@ -883,14 +883,14 @@ packages:
   '@fedcm/server@0.0.5':
     resolution: {integrity: sha512-YKe2K8yRYCyf1b+c9EJV6cwP7pOTXHsBToow+7yCWbZlN/gjY3eR6sXOSvgZAV7nUdtQjZ75Qfn3UHpUPAGYhw==}
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
 
-  '@floating-ui/react-dom@2.1.9':
-    resolution: {integrity: sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg==}
+  '@floating-ui/react-dom@2.1.10':
+    resolution: {integrity: sha512-rbjyfi7cBNlrZQ1lV1v1WDz3U8C9licdR8uN0f2c3k3Oe7ows+ZEX8wXeMAeJDPaum007laTEP2P3KesMNOd3Q==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -901,8 +901,8 @@ packages:
       react: '>=17.0.0'
       react-dom: '>=17.0.0'
 
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@fontsource/bitter@5.3.1':
     resolution: {integrity: sha512-1W3jWjjZ/fELGhwpdgWOfjqe58svSqs+H8uLsXplknoYbJgEsixlgLgQ0d7kcBnBJtZhEYKoiuzboTs4tcMn8w==}
@@ -940,8 +940,8 @@ packages:
   '@gw2treasures/tsconfig@0.0.1':
     resolution: {integrity: sha512-zRzUn6Q49q19kXBcRSc853pfKlO0aPOzrYJxqffYBoZ1RamkQYQTMNtPaea8odCpQffoUKrGLVFGvNb6qY1C4w==}
 
-  '@gw2treasures/ui@0.5.1':
-    resolution: {integrity: sha512-MCRo+fvdRsKEmKFO1+Pn+hMd8hsQ0H8X9NP0+opS1vtCvvg3EZ++OGJ0/4xSeBTSaSUpiDtx/nPF2FeEX8VDGg==}
+  '@gw2treasures/ui@0.5.2':
+    resolution: {integrity: sha512-M5tum//DLS1qpZ6Ph6s2e94c9pwXUS9OXUaTJpEdbQF/suSvRM7m5rKTKUyeGOm63iRLN15aIdTX+f11T159Og==}
     peerDependencies:
       '@gw2treasures/helper': ~0.0.5
       '@gw2treasures/icons': ~0.1.2
@@ -5273,30 +5273,30 @@ snapshots:
 
   '@fedcm/server@0.0.5': {}
 
-  '@floating-ui/core@1.8.0':
+  '@floating-ui/core@1.8.1':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/dom@1.8.0':
+  '@floating-ui/dom@1.8.1':
     dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/react-dom@2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@floating-ui/react-dom@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/react-dom': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@floating-ui/utils': 0.2.13
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       tabbable: 6.5.3
 
-  '@floating-ui/utils@0.2.12': {}
+  '@floating-ui/utils@0.2.13': {}
 
   '@fontsource/bitter@5.3.1': {}
 
@@ -5345,10 +5345,10 @@ snapshots:
 
   '@gw2treasures/tsconfig@0.0.1': {}
 
-  '@gw2treasures/ui@0.5.1(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gw2treasures/ui@0.5.2(@gw2treasures/helper@0.0.6)(@gw2treasures/icons@0.1.4(react@19.3.1))(@gw2treasures/tsconfig@0.0.1)(next@16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@floating-ui/react-dom': 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gw2treasures/helper': 0.0.6
       '@gw2treasures/icons': 0.1.4(react@19.3.1)
       '@gw2treasures/tsconfig': 0.0.1
