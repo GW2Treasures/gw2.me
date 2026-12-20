@@ -26,4 +26,5 @@ export default function LegalPage() {
 export const metadata = {
   title: 'Legal Notice',
   description: 'Legal notice for gw2.me, including contact details, liability and copyright information.',
+  alternates: { canonical: '/legal' },
 };

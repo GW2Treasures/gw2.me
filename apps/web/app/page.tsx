@@ -129,4 +129,5 @@ export default async function HomePage() {
 export const metadata = {
   title: 'gw2.me · Securely manage your Guild Wars 2 API keys',
   description: 'Connect your Guild Wars 2 accounts to apps with one click and control what access they get, without copy-pasting API keys.',
+  alternates: { canonical: '/' },
 };

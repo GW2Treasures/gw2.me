@@ -42,4 +42,5 @@ export default function ExtensionPage() {
 export const metadata = {
   title: 'Browser Extension',
   description: 'Get the gw2.me browser extension',
+  alternates: { canonical: '/extension' },
 };

@@ -94,4 +94,5 @@ export default function DevDocsScopePage() {
 export const metadata = {
   title: 'Scopes',
   description: 'All scopes supported by gw2.me and the permissions they grant your application.',
+  alternates: { canonical: '/dev/docs/scopes' },
 };
