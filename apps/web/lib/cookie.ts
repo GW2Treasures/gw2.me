@@ -6,8 +6,8 @@ import { SESSION_JWT_LIFETIME } from './session-jwt';
 import { getSafeReturnTo } from './return-to';
 
 /** Cookies are scoped to the hostname of the configured `BASE_URL`. */
-function cookieDomain(): string {
-  return getBaseUrl().hostname;
+async function cookieDomain(): Promise<string> {
+  return (await getBaseUrl()).hostname;
 }
 
 /** Holds the session refresh token */
@@ -24,11 +24,11 @@ type CookieAttributes = Omit<ResponseCookie, 'value' | 'expires' | 'maxAge'>;
  * Deleting a cookie only works with the same `Domain` and `Path`, so always use these to delete them.
  * With DBSC, `gw2me-access` is the bound cookie and is matched by these attributes, so don't change them lightly.
  */
-function sessionCookieAttributes(name: typeof SessionCookieName | typeof AccessCookieName): CookieAttributes {
+async function sessionCookieAttributes(name: typeof SessionCookieName | typeof AccessCookieName): Promise<CookieAttributes> {
   return {
     name,
 
-    domain: cookieDomain(),
+    domain: await cookieDomain(),
     // SameSite=none is required for FedCM (see https://github.com/fedidcg/FedCM/issues/587)
     sameSite: 'none',
     httpOnly: true,
@@ -39,18 +39,18 @@ function sessionCookieAttributes(name: typeof SessionCookieName | typeof AccessC
 }
 
 /** The refresh token cookie, expires together with the session */
-export function authCookie(refreshToken: string, expires: Date): ResponseCookie {
+export async function authCookie(refreshToken: string, expires: Date): Promise<ResponseCookie> {
   return {
-    ...sessionCookieAttributes(SessionCookieName),
+    ...await sessionCookieAttributes(SessionCookieName),
     value: refreshToken,
     expires,
   };
 }
 
 /** The access cookie holding the session JWT, expires together with the JWT */
-export function accessCookie(sessionJwt: string): ResponseCookie {
+export async function accessCookie(sessionJwt: string): Promise<ResponseCookie> {
   return {
-    ...sessionCookieAttributes(AccessCookieName),
+    ...await sessionCookieAttributes(AccessCookieName),
     value: sessionJwt,
     maxAge: SESSION_JWT_LIFETIME,
   };
@@ -61,17 +61,17 @@ interface DeletableCookies {
 }
 
 /** Delete both session cookies */
-export function deleteSessionCookies(cookieStore: DeletableCookies) {
-  cookieStore.delete(sessionCookieAttributes(SessionCookieName));
-  cookieStore.delete(sessionCookieAttributes(AccessCookieName));
+export async function deleteSessionCookies(cookieStore: DeletableCookies) {
+  cookieStore.delete(await sessionCookieAttributes(SessionCookieName));
+  cookieStore.delete(await sessionCookieAttributes(AccessCookieName));
 }
 
 /** Attributes of the `gw2me-user` cookie, also needed to delete it */
-function userCookieAttributes(): CookieAttributes {
+async function userCookieAttributes(): Promise<CookieAttributes> {
   return {
     name: UserCookieName,
 
-    domain: cookieDomain(),
+    domain: await cookieDomain(),
     sameSite: 'lax',
     httpOnly: true,
     priority: 'medium',
@@ -84,22 +84,22 @@ export async function userCookie(userId: string): Promise<ResponseCookie> {
   const userJwt = await createJwt({ sub: userId });
 
   return {
-    ...userCookieAttributes(),
+    ...await userCookieAttributes(),
     value: userJwt,
     maxAge: 31536000
   };
 }
 
-export function deleteUserCookie(cookieStore: DeletableCookies) {
-  cookieStore.delete(userCookieAttributes());
+export async function deleteUserCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete(await userCookieAttributes());
 }
 
 /** Attributes of the `gw2me-login-error` cookie, also needed to delete it */
-function loginErrorCookieAttributes(): CookieAttributes {
+async function loginErrorCookieAttributes(): Promise<CookieAttributes> {
   return {
     name: LoginErrorCookieName,
 
-    domain: cookieDomain(),
+    domain: await cookieDomain(),
     sameSite: 'lax',
     httpOnly: true,
     priority: 'high',
@@ -112,14 +112,14 @@ export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie>
   const errorJwt = await createJwt({ err });
 
   return {
-    ...loginErrorCookieAttributes(),
+    ...await loginErrorCookieAttributes(),
     value: errorJwt,
     maxAge: 60
   };
 }
 
-export function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
-  cookieStore.delete(loginErrorCookieAttributes());
+export async function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete(await loginErrorCookieAttributes());
 }
 
 const LoginStateCookiePrefix = '__Host-gw2me-login-';

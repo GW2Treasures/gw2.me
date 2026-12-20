@@ -128,7 +128,7 @@ async function switchUser() {
   'use server';
 
   const cookieStore = await cookies();
-  deleteUserCookie(cookieStore);
+  await deleteUserCookie(cookieStore);
 
   revalidatePath('');
 }

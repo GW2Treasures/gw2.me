@@ -112,12 +112,12 @@ export const shareAccount = createAction(async function shareAccount(_, formData
   // send email to user if they have a default email configured
   const email = user.defaultEmail?.email;
   if(email) {
-    const accountsLink = getUrl('/accounts').toString();
+    const accountsLink = await getUrl('/accounts');
 
     after(() => sendMail(
       `${owner.name} wants to share their Guild Wars 2 account ${account.accountName} with you`,
       email,
-      <AccountShareInvitation username={user.name} accountName={account.accountName} owner={owner.name} accountsLink={accountsLink}/>
+      <AccountShareInvitation username={user.name} accountName={account.accountName} owner={owner.name} accountsLink={accountsLink.toString()}/>
     ));
   }
 

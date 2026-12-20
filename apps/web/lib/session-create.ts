@@ -44,8 +44,8 @@ export async function createSession({ userId, info, providerType, providerAccoun
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(authCookie(refreshToken, getSessionExpiresAt(now)));
-  cookieStore.set(accessCookie(await createSessionJwt({
+  cookieStore.set(await authCookie(refreshToken, getSessionExpiresAt(now)));
+  cookieStore.set(await accessCookie(await createSessionJwt({
     id: session.id,
     userId: session.userId,
     userName: session.user.name,

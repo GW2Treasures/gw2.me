@@ -33,7 +33,7 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   }
 
   // build callback url
-  const redirect_uri = getUrl(`/auth/callback/${providerConfig.id}`).toString();
+  const redirect_uri = (await getUrl(`/auth/callback/${providerConfig.id}`)).toString();
 
   // the userId that tries to authorize. This is either set when logging in as a previous logged in user,
   // or when adding additional providers. If the userId doesn't match in the callback we will reject the auth request.

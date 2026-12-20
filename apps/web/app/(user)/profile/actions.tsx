@@ -60,7 +60,7 @@ export const updateSettings = createAction(async (_, formData) => {
   });
 
   // the session JWT contains the name, so issue a new one. Other sessions of this user get the new name on their next refresh.
-  (await cookies()).set(accessCookie(await createSessionJwt({
+  (await cookies()).set(await accessCookie(await createSessionJwt({
     id: session.id,
     userId: session.userId,
     userName: username,

@@ -185,11 +185,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     });
 
     cookieStore.set(await userCookie(userId));
-    deleteLoginErrorCookie(cookieStore);
+    await deleteLoginErrorCookie(cookieStore);
 
     // redirect
     return NextResponse.redirect(
-      getUrl(returnUrl),
+      await getUrl(returnUrl),
       { headers: { 'Set-Login': 'logged-in' }}
     );
   } catch(error) {
@@ -218,7 +218,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
  */
 async function errorRedirect(url: string) {
   return NextResponse.redirect(
-    getUrl(url),
+    await getUrl(url),
     await getSession() ? undefined : { headers: { 'Set-Login': 'logged-out' }}
   );
 }

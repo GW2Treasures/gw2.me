@@ -69,7 +69,7 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
             throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_dpop_proof, { schema: 'DPoP', description: 'Missing DPoP proof' });
           }
 
-          await checkProof(proof, { htm: request.method, htu: getUrlFromRequest(request), accessToken: authorization.token }, authorization.dpopJkt).catch((error: unknown) => {
+          await checkProof(proof, { htm: request.method, htu: await getUrlFromRequest(request), accessToken: authorization.token }, authorization.dpopJkt).catch((error: unknown) => {
             throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_dpop_proof, {
               schema: 'DPoP',
               description: error instanceof OAuth2Error ? error.description : 'Invalid DPoP proof',
