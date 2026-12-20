@@ -7,6 +7,7 @@ import './variables.css';
 
 import styles from './layout.module.css';
 import Link from 'next/link';
+import { io } from 'next/cache';
 import { getSession } from '@/lib/session';
 import { getBaseUrl } from '@/lib/url';
 import { Icon, cx } from '@gw2treasures/ui';
@@ -28,10 +29,14 @@ const wotfard = localFont({
   variable: '--font-wotfard',
 });
 
-export const dynamic = 'force-dynamic';
+// allow all routes to block instead of streaming, so pages work without JavaScript
+export const instant = false;
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const session = await getSession();
+
+  // the footer reads the current year
+  await io();
 
   return (
     <html lang="en" className={cx(bitter.variable, wotfard.variable)}>

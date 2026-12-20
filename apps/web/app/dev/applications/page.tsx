@@ -8,8 +8,6 @@ import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
 import { cache } from 'react';
 
-export const dynamic = 'force-dynamic';
-
 const getApplications = cache(async () => {
   const session = await getSessionOrRedirect();
 

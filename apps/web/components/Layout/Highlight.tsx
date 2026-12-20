@@ -1,5 +1,6 @@
 import 'server-only';
 import { type FC, Suspense } from 'react';
+import { cacheLife } from 'next/cache';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { createStarryNight, common } from '@wooorm/starry-night';
 import { toJsxRuntime } from 'hast-util-to-jsx-runtime';
@@ -25,7 +26,11 @@ const starryNightPromise = createStarryNight(common, {
   getOnigurumaUrlFs: () => pathToFileURL(join(process.cwd(), 'node_modules/vscode-oniguruma/release/onig.wasm')),
 });
 
-const HighlightAsync: FC<HighlightProps> = async ({ code, language }) => {
+// highlighting is deterministic, so cache it (this also allows the highlighter to read `Date.now()` during prerendering)
+async function HighlightAsync({ code, language }: HighlightProps) {
+  'use cache';
+  cacheLife('max');
+
   const starryNight = await starryNightPromise;
 
   const scope = starryNight.flagToScope(language);
@@ -38,5 +43,5 @@ const HighlightAsync: FC<HighlightProps> = async ({ code, language }) => {
   const reactNode = toJsxRuntime(tree, { Fragment, jsx, jsxs });
 
   return reactNode;
-};
+}
 

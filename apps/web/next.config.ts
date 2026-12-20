@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
     '/dev/docs/**': [path.relative(__dirname, require.resolve('vscode-oniguruma/release/onig.wasm'))],
   },
 
+  cacheComponents: true,
+  partialPrefetching: true,
+
   experimental: {
     agentUpgrade: false,
   },
