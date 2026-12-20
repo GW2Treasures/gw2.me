@@ -17,7 +17,7 @@ export default async function EmailPage() {
       <Headline id="email">Email</Headline>
       <Form action={send}>
         <FlexRow>
-          <TextInput type={'email' as 'text'} name="email" defaultValue="darthmaim@gw2.me"/>
+          <TextInput type="email" name="email" defaultValue="darthmaim@gw2.me"/>
           <SubmitButton icon="mail">Send Test mail</SubmitButton>
         </FlexRow>
       </Form>

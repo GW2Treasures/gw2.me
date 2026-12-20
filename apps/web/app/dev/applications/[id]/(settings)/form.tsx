@@ -61,15 +61,15 @@ export const ApplicationForm: FC<ApplicationFormProps> = ({ applicationId, appli
           </Label>
 
           <Label label="Public URL">
-            <TextInput name="publicUrl" defaultValue={application.publicUrl} value={undefined} readOnly={isPending}/>
+            <TextInput type="url" name="publicUrl" defaultValue={application.publicUrl} value={undefined} readOnly={isPending}/>
           </Label>
 
           <Label label="Privacy Policy URL">
-            <TextInput name="privacyPolicyUrl" defaultValue={application.privacyPolicyUrl} value={undefined} readOnly={isPending}/>
+            <TextInput type="url" name="privacyPolicyUrl" defaultValue={application.privacyPolicyUrl} value={undefined} readOnly={isPending}/>
           </Label>
 
           <Label label="Terms of Service URL">
-            <TextInput name="termsOfServiceUrl" defaultValue={application.termsOfServiceUrl} value={undefined} readOnly={isPending}/>
+            <TextInput type="url" name="termsOfServiceUrl" defaultValue={application.termsOfServiceUrl} value={undefined} readOnly={isPending}/>
           </Label>
         </div>
       </form>
