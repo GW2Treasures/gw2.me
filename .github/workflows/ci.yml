@@ -13,8 +13,6 @@ concurrency:
 env:
   IMAGE_VERSION: ci-run-${{ github.run_id }}
   # renovate: datasource=node-version packageName=node
-  NODE_24_VERSION: 24.24.0
-  # renovate: datasource=node-version packageName=node
   NODE_26_VERSION: 26.15.1
 
 jobs:
@@ -25,7 +23,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        node: [ 24, 26 ]
+        node: [ 26 ]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: ./.github/actions/setup-node
