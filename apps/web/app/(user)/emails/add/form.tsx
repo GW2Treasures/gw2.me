@@ -19,7 +19,7 @@ export interface AddEmailFormProps {
 export const AddEmailForm: FC<AddEmailFormProps> = ({ returnTo }) => {
   return (
     <Form action={addEmail.bind(null, returnTo)}>
-      <Label label="Email"><TextInput name="email" type={'email' as 'text'}/></Label>
+      <Label label="Email"><TextInput name="email" type="email"/></Label>
       <FlexRow>
         {returnTo && (<LinkButton href={returnTo}>Cancel</LinkButton>)}
         <SubmitButton icon="add">Add Email</SubmitButton>
