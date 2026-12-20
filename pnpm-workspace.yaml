@@ -13,10 +13,6 @@ allowBuilds:
   'prisma': true
   'sharp': true
 
-# TODO: remove
-minimumReleaseAgeExclude:
-  - '@types/chrome@0.2.9'
-
 # typescript-eslint does not support TypeScript 7 yet (https://github.com/typescript-eslint/typescript-eslint/issues/10940),
 # so the eslint packages get classic TypeScript 6 while everything else uses TypeScript 7.
 # typescript-eslint resolves its typescript peer dependency from these packages.
