@@ -1,4 +1,8 @@
 import { MetadataRoute } from 'next';
+import { getUrl } from '@/lib/url';
+
+// `BASE_URL` is only available at runtime
+export const dynamic = 'force-dynamic';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -12,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
         '/fed-cm',
       ]
     },
-    sitemap: 'https://gw2.me/sitemap.xml',
+    sitemap: getUrl('/sitemap.xml').toString(),
   };
 }
