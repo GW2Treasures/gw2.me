@@ -1,42 +1,37 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
 import path from 'node:path';
-import archiver from 'archiver';
+import { pipeline } from 'node:stream/promises';
+import { zipFiles } from 'node:zlib';
 
 const artifactsDir = path.resolve('artifacts');
 
-fs.rmSync(artifactsDir, { recursive: true, force: true });
-fs.mkdirSync(artifactsDir, { recursive: true });
+await fs.rm(artifactsDir, { recursive: true, force: true });
+await fs.mkdir(artifactsDir, { recursive: true });
 
-function buildChromium() {
-  const output = fs.createWriteStream(path.resolve(artifactsDir, 'extension-chromium.zip'));
-  const archive = archiver('zip');
-  archive.pipe(output);
+await Promise.all([
+  createZip('extension-chromium.zip', 'dist/chromium'),
+  createZip('extension-firefox.zip', 'dist/firefox'),
+  createZip('source.zip', '.', ['artifacts/**', 'dist/**', 'node_modules/**', '.turbo/**']),
+]);
 
-  archive.directory('dist/chromium', false);
+/**
+ * Creates a zip file in the artifacts directory containing all files in `cwd`.
+ * @param {string} name
+ * @param {string} cwd
+ * @param {string[]} [exclude]
+ */
+async function createZip(name, cwd, exclude = []) {
+  const files = [];
 
-  archive.finalize();
+  for await (const entry of fs.glob('**', { cwd, exclude, withFileTypes: true })) {
+    if(entry.isFile()) {
+      const sourcePath = path.join(entry.parentPath, entry.name);
+      files.push([sourcePath, path.relative(cwd, sourcePath).split(path.sep).join('/')]);
+    }
+  }
+
+  files.sort(([, a], [, b]) => a.localeCompare(b));
+
+  await pipeline(zipFiles(files), createWriteStream(path.join(artifactsDir, name)));
 }
-
-function buildOther() {
-  const output = fs.createWriteStream(path.resolve(artifactsDir, 'extension-firefox.zip'));
-  const archive = archiver('zip');
-  archive.pipe(output);
-
-  archive.directory('dist/firefox', false);
-
-  archive.finalize();
-}
-
-function buildSource() {
-  const output = fs.createWriteStream(path.resolve(artifactsDir, 'source.zip'));
-  const archive = archiver('zip');
-  archive.pipe(output);
-
-  archive.glob('**', { ignore: ['artifacts/**', 'dist/**', 'node_modules/**', '.turbo/**'] });
-
-  archive.finalize();
-}
-
-buildChromium();
-buildOther();
-buildSource();
