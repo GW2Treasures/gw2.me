@@ -2,6 +2,7 @@ import 'server-only';
 import { type DPoPCallback, Gw2MeClient } from '@gw2me/client';
 import { generatePKCEPair, type PKCEPair } from '@gw2me/client/pkce';
 import { createDPoPJwt as _createDPoPJwt, generateDPoPKeyPair } from '@gw2me/client/dpop';
+import { io } from 'next/cache';
 import { env } from './env';
 
 const globalForPKCEAndDPoP = globalThis as unknown as {
@@ -14,6 +15,9 @@ const globalForPKCEAndDPoP = globalThis as unknown as {
 // reusing a PKCE pair is against the spec, but this is just a demo
 // DO NOT DO IT LIKE THIS IN A REAL-WORLD APPLICATION
 export async function getPKCEPair() {
+  // generating the pair uses random values, so it has to happen at request time
+  await io();
+
   if(!globalForPKCEAndDPoP.pkce) {
     globalForPKCEAndDPoP.pkce = await generatePKCEPair();
   }
@@ -22,6 +26,9 @@ export async function getPKCEPair() {
 }
 
 export async function getDPoPPair() {
+  // generating the key pair uses random values, so it has to happen at request time
+  await io();
+
   if(!globalForPKCEAndDPoP.dpop) {
     globalForPKCEAndDPoP.dpop = await generateDPoPKeyPair();
   }
