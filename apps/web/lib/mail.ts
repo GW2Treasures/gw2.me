@@ -2,15 +2,21 @@ import 'server-only';
 import nodemailer, { Address, type Transporter } from 'nodemailer';
 import { render } from '@react-email/render';
 import { ReactElement } from 'react';
+import { env } from './env';
 
 let transport: Transporter;
 
-function getTransport() {
+async function getTransport() {
   if(transport) {
     return transport;
   }
 
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+  const [SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS] = await Promise.all([
+    env('SMTP_HOST', { optional: true }),
+    env('SMTP_PORT', { optional: true }),
+    env('SMTP_USER', { optional: true }),
+    env('SMTP_PASS', { optional: true }),
+  ]);
 
   if(!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
     console.error('SMTP not configured');
@@ -32,7 +38,9 @@ function getTransport() {
 export async function sendMail(subject: string, to: string | Address, content: ReactElement) {
   console.log(`Sending mail "${subject}" to`, to);
 
-  await getTransport()?.sendMail({
+  const mailTransport = await getTransport();
+
+  await mailTransport?.sendMail({
     subject, to,
     from: '"gw2.me" <noreply@gw2.me>',
     html: await render(content, { plainText: false }),
