@@ -1,4 +1,5 @@
 import { createDPoPJwt, getGw2Me, getGw2MeUrl } from '@/lib/client';
+import { env } from '@/lib/env';
 import { Icon } from '@gw2treasures/ui';
 import { Button } from '@gw2treasures/ui/components/Form/Button';
 import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitButton';
@@ -8,6 +9,7 @@ import { TextInput } from '@gw2treasures/ui/components/Form/TextInput';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { Client } from './client';
 
 async function refreshTokenAction(data: FormData) {
@@ -89,7 +91,15 @@ async function getSubtoken(accountId: string, data: FormData) {
   redirect(`https://api.guildwars2.com/v2/tokeninfo?v=latest&access_token=${encodeURIComponent(subtoken)}`);
 }
 
-export default async function TokenPage({ searchParams: asyncSearchParams }: PageProps<'/token'>) {
+export default function TokenPage({ searchParams }: PageProps<'/token'>) {
+  return (
+    <Suspense fallback={<Icon icon="loading"/>}>
+      <TokenDetails searchParams={searchParams}/>
+    </Suspense>
+  );
+}
+
+async function TokenDetails({ searchParams: asyncSearchParams }: Pick<PageProps<'/token'>, 'searchParams'>) {
   const searchParams = await asyncSearchParams;
   const gw2me = await getGw2Me();
 
@@ -110,7 +120,7 @@ export default async function TokenPage({ searchParams: asyncSearchParams }: Pag
 
   return (
     <>
-      <Client clientId={process.env.DEMO_CLIENT_ID!} gw2meUrl={await getGw2MeUrl()} accessToken={access_token}/>
+      <Client clientId={await env('DEMO_CLIENT_ID')} gw2meUrl={await getGw2MeUrl()} accessToken={access_token}/>
 
       <form>
         <input type="hidden" name="token_type" value={token_type}/>

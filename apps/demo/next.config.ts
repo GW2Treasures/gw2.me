@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@gw2treasures/ui'],
 
   cacheComponents: true,
+  partialPrefetching: true,
 
   experimental: {
     agentUpgrade: false,

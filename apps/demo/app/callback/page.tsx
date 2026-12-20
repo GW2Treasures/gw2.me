@@ -2,7 +2,10 @@ import { createDPoPJwt, getCallback, getGw2Me, getPKCEPair } from '@/lib/client'
 import { nextSearchParamsToURLSearchParams, SearchParams } from '@/lib/next';
 import { TokenResponse } from '@gw2me/client';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
+import { Icon } from '@gw2treasures/ui';
 import { Metadata } from 'next';
+import { unstable_rethrow as rethrow } from 'next/navigation';
+import { Suspense } from 'react';
 
 async function getToken(code: string, isDPoP: boolean) {
   const { code_verifier } = await getPKCEPair();
@@ -16,7 +19,15 @@ async function getToken(code: string, isDPoP: boolean) {
   });
 }
 
-export default async function CallbackPage({ searchParams }: PageProps<'/callback'>) {
+export default function CallbackPage({ searchParams }: PageProps<'/callback'>) {
+  return (
+    <Suspense fallback={<Icon icon="loading"/>}>
+      <Callback searchParams={searchParams}/>
+    </Suspense>
+  );
+}
+
+async function Callback({ searchParams }: Pick<PageProps<'/callback'>, 'searchParams'>) {
   const data = await parseSearchParams(await searchParams);
 
   return (
@@ -44,6 +55,9 @@ async function parseSearchParams(searchParams: SearchParams): Promise<TokenRespo
     const { code } = gw2me.parseAuthorizationResponseSearchParams(params);
     return await getToken(code, params.has('dpop'));
   } catch(e) {
+    // don't swallow errors Next.js uses internally
+    rethrow(e);
+
     return { error: String(e) };
   }
 }
