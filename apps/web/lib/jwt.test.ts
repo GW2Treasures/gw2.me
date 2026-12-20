@@ -26,12 +26,12 @@ describe('jwt', () => {
     await expect(verifyJwt(jwt)).rejects.toThrow();
   });
 
-  it('derives independent keys per purpose', () => {
-    const sessionKey = deriveKey('gw2me:session');
+  it('derives independent keys per purpose', async () => {
+    const sessionKey = await deriveKey('gw2me:session');
 
     expect(sessionKey).toHaveLength(32);
-    expect(deriveKey('gw2me:session')).toEqual(sessionKey);
-    expect(deriveKey('gw2me:session-refresh')).not.toEqual(sessionKey);
+    expect(await deriveKey('gw2me:session')).toEqual(sessionKey);
+    expect(await deriveKey('gw2me:session-refresh')).not.toEqual(sessionKey);
     expect(sessionKey).not.toEqual(new TextEncoder().encode('test-secret'));
   });
 });
