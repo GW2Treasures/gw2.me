@@ -16,3 +16,19 @@ allowBuilds:
 # TODO: remove
 minimumReleaseAgeExclude:
   - '@types/chrome@0.2.9'
+
+# typescript-eslint does not support TypeScript 7 yet (https://github.com/typescript-eslint/typescript-eslint/issues/10940),
+# so the eslint packages get classic TypeScript 6 while everything else uses TypeScript 7.
+# typescript-eslint resolves its typescript peer dependency from these packages.
+# TODO: remove once typescript-eslint supports TypeScript 7
+packageExtensions:
+  '@gw2treasures/eslint-config':
+    dependencies:
+      typescript: 6.0.3
+  '@gw2treasures/eslint-plugin-nextjs':
+    dependencies:
+      typescript: 6.0.3
+  # eslint-plugin-import requires typescript without declaring it to read the tsconfig (`ts.readConfigFile` is not available in TypeScript 7)
+  eslint-plugin-import:
+    dependencies:
+      typescript: 6.0.3
