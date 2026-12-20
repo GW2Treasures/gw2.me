@@ -3,14 +3,14 @@
 import { Gw2MeClient, Scope } from '@gw2me/client';
 import { Button } from '@gw2treasures/ui/components/Form/Button';
 import { useRouter } from 'next/navigation';
-import { startTransition, useCallback, useEffect, useMemo, useState, type FC } from 'react';
+import { startTransition, use, useCallback, useEffect, useMemo, useState, type FC } from 'react';
+import { browser } from 'react-dom';
 import { Notice } from '@gw2treasures/ui/components/Notice/Notice';
 import { Label } from '@gw2treasures/ui/components/Form/Label';
 import { Select } from '@gw2treasures/ui/components/Form/Select';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { Checkbox } from '@gw2treasures/ui/components/Form/Checkbox';
 import { PKCEChallenge } from '@gw2me/client/pkce';
-import { useHydrated } from '@/lib/use-hydrated';
 
 export interface FedCmProps {
   clientId: string,
@@ -19,8 +19,10 @@ export interface FedCmProps {
 }
 
 export const FedCm: FC<FedCmProps> = ({ clientId, gw2meUrl, pkceChallenge }) => {
+  // FedCM support can only be detected in the browser, so suspend during server rendering
+  use(browser('FedCM support can only be detected in the browser'));
+
   const router = useRouter();
-  const hydrated = useHydrated();
   const [supportsFedCmMode, setSupportsFedCmMode] = useState(false);
   const [abort, setAbort] = useState<AbortController>();
   const [error, setError] = useState<string>();
@@ -72,7 +74,7 @@ export const FedCm: FC<FedCmProps> = ({ clientId, gw2meUrl, pkceChallenge }) => 
     });
   }, [abort, gw2me.fedCM, gw2meUrl, include_granted_scopes, mediation, mode, pkceChallenge, router, scopes]);
 
-  if(!hydrated || !gw2me.fedCM.isSupported()) {
+  if(!gw2me.fedCM.isSupported()) {
     return (
       <Notice type="error">Your browser does not support FedCM.</Notice>
     );
