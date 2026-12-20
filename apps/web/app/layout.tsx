@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Bitter } from 'next/font/google';
 import localFont from 'next/font/local';
 
@@ -91,3 +91,13 @@ export function generateMetadata(): Metadata {
     },
   };
 }
+
+export const viewport: Viewport = {
+  // Browsers use the first theme-color with matching media, discord always uses the last one for the link preview.
+  // This way we can use the brand color for discord, while using the background color in browsers.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fff' },
+    { media: '(prefers-color-scheme: dark)', color: '#36393f' },
+    { color: '#b7000d' },
+  ],
+};
