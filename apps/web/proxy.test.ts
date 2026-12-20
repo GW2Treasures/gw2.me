@@ -17,10 +17,10 @@ vi.mock('./lib/session-refresh', () => ({
 const session: SessionJwtData = { id: 'session-id', userId: 'user-id', userName: 'User', providerType: null, providerAccountId: null };
 const forgedHeader = 'forged';
 
-async function runProxy({ path = '/profile', cookies = {}, headers = {}}: { path?: string, cookies?: Record<string, string>, headers?: Record<string, string> } = {}) {
+async function runProxy({ path = '/', method = 'GET', cookies = {}, headers = {}}: { path?: string, method?: string, cookies?: Record<string, string>, headers?: Record<string, string> } = {}) {
   const { NextRequest } = await import('next/server');
   const cookieHeader = Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ');
-  const request = new NextRequest(`https://gw2.me${path}`, { headers: { ...headers, ...(cookieHeader ? { cookie: cookieHeader } : {}) }});
+  const request = new NextRequest(`https://gw2.me${path}`, { method, headers: { ...headers, ...(cookieHeader ? { cookie: cookieHeader } : {}) }});
 
   return proxy(request);
 }
@@ -158,6 +158,94 @@ describe('proxy', () => {
 
     expect(refreshSession).toHaveBeenCalled();
     expect(forwardedSessionHeader(response)).toBe('new-jwt');
+  });
+
+  describe('login required', () => {
+    it.each([
+      '/profile',
+      '/accounts',
+      '/accounts/add',
+      '/accounts/123/verify/tp-order',
+      '/providers',
+      '/providers/remove',
+      '/applications',
+      '/emails/add',
+      '/dev/applications',
+      '/dev/applications/create',
+      '/dev/applications/123/clients',
+    ])('redirects anonymous requests to /login on %s', async (path) => {
+      const response = await runProxy({ path });
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('Location')).toBe('https://gw2.me/login');
+      expect(refreshSession).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      '/',
+      '/login',
+      '/discover',
+      '/dev/docs',
+      '/emails/verify',
+      '/profilex',
+      '/accountsx',
+      '/dev/applicationsx',
+      '/applications/123',
+    ])('does not redirect anonymous requests on %s', async (path) => {
+      const response = await runProxy({ path });
+
+      expect(response.headers.get('Location')).toBeNull();
+    });
+
+    it('redirects HEAD requests', async () => {
+      const response = await runProxy({ path: '/profile', method: 'HEAD' });
+
+      expect(response.headers.get('Location')).toBe('https://gw2.me/login');
+    });
+
+    it('does not redirect POST requests (server actions)', async () => {
+      const response = await runProxy({ path: '/profile', method: 'POST' });
+
+      expect(response.headers.get('Location')).toBeNull();
+    });
+
+    it('redirects and deletes the cookies if the refresh fails', async () => {
+      vi.mocked(refreshSession).mockResolvedValue({ success: false });
+
+      const response = await runProxy({ path: '/profile', cookies: { [SessionCookieName]: 'token' }});
+
+      expect(response.headers.get('Location')).toBe('https://gw2.me/login');
+      expect(response.headers.get('Set-Login')).toBe('logged-out');
+      expect(response.cookies.get(SessionCookieName)).toMatchObject({ value: '' });
+      expect(response.cookies.get(AccessCookieName)).toMatchObject({ value: '' });
+    });
+
+    it('does not redirect if the refresh throws', async () => {
+      vi.mocked(refreshSession).mockRejectedValue(new Error('db down'));
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const response = await runProxy({ path: '/profile', cookies: { [SessionCookieName]: 'token' }});
+
+      expect(response.headers.get('Location')).toBeNull();
+      error.mockRestore();
+    });
+
+    it('does not redirect with a valid session', async () => {
+      const jwt = await createSessionJwt(session);
+      const response = await runProxy({ path: '/profile', cookies: { [AccessCookieName]: jwt }});
+
+      expect(response.headers.get('Location')).toBeNull();
+      expect(forwardedSessionHeader(response)).toBe(jwt);
+    });
+
+    it('does not redirect after refreshing the session', async () => {
+      vi.mocked(refreshSession).mockResolvedValue({ success: true, session, accessToken: 'new-jwt', refreshToken: { value: 'new-token', expires: new Date('2027-12-18T12:00:00Z') }});
+
+      const response = await runProxy({ path: '/profile', cookies: { [SessionCookieName]: 'token' }});
+
+      expect(response.headers.get('Location')).toBeNull();
+      expect(forwardedSessionHeader(response)).toBe('new-jwt');
+    });
   });
 
   it('runs on all paths', () => {
