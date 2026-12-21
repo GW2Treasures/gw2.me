@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dbMock } from '@/lib/database.mock';
 import { Scope } from '@gw2me/client';
+import { AuthorizationRequestType } from '@gw2me/database';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { authorizeInternal } from './actions';
 
 vi.mock('@/lib/session', () => ({
@@ -15,13 +17,20 @@ vi.mock('next/headers', () => ({
   cookies: vi.fn(),
 }));
 
-const authorizationRequest = (scope: string, include_granted_scopes?: 'true') => ({
+const authorizationRequest = (scope: string, include_granted_scopes?: 'true', type: AuthorizationRequestType = 'OAuth2') => ({
   id: 'request-id',
-  type: 'OAuth2',
+  type,
   state: 'Pending',
   clientId: 'client-id',
   client: { applicationId: 'app-id' },
-  data: { scope, include_granted_scopes, redirect_uri: 'https://example.com/callback', response_type: 'code', client_id: 'client-id' },
+  data: {
+    scope,
+    include_granted_scopes,
+    response_type: 'code',
+    client_id: 'client-id',
+    // FedCM requests have no redirect_uri
+    ...(type !== 'FedCM' ? { redirect_uri: 'https://example.com/callback' } : {}),
+  },
 });
 
 describe('authorizeInternal', () => {
@@ -88,5 +97,17 @@ describe('authorizeInternal', () => {
     await authorizeInternal('request-id', [], [], undefined);
 
     expect(storedScopes()).toStrictEqual([Scope.Identify]);
+  });
+
+  it.each([
+    ['OAuth2', 'https://example.com/callback'],
+    ['OAuth2_PAR', 'https://example.com/callback'],
+    ['FedCM', FEDCM_REDIRECT_URI_MARKER],
+  ] as const)('binds %s codes to the redirect_uri', async (type, redirectUri) => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(Scope.Identify, undefined, type) as never);
+
+    await authorizeInternal('request-id', [], [], undefined);
+
+    expect(dbMock.authorization.create.mock.calls[0][0].data.redirectUri).toBe(redirectUri);
   });
 });

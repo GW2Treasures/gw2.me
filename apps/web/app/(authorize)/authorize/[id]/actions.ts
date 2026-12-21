@@ -19,6 +19,7 @@ import { AuthorizationRequest } from '../types';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { notExpired } from '@/lib/db/helper';
 import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 
 export interface AuthorizeActionParams {
   clientId: string,
@@ -191,7 +192,8 @@ export async function authorizeInternal(
           ...identifier,
           applicationId: authorizationRequest.client.applicationId,
           scope: scopes,
-          redirectUri: authorizationRequest.type === 'OAuth2' ? authorizationRequest.data.redirect_uri : undefined,
+          // bind the code to the redirect_uri (RFC 6749 §4.1.3), FedCM has no redirect_uri
+          redirectUri: authorizationRequest.type !== 'FedCM' ? authorizationRequest.data.redirect_uri : FEDCM_REDIRECT_URI_MARKER,
           codeChallenge: authorizationRequest.data.code_challenge_method ? `${authorizationRequest.data.code_challenge_method}:${authorizationRequest.data.code_challenge}` : null,
           dpopJkt: authorizationRequest.type !== 'FedCM' ? authorizationRequest.data.dpop_jkt : '',
           token: generateCode(),

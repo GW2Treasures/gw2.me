@@ -14,6 +14,7 @@ import { PKCEChallenge } from '@gw2me/client/pkce';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import { FedCMServerError, IdentityAssertionErrorResponse, IdentityAssertionResponse, isValidWebIdentityRequest, parseIdentityAssertionRequest } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { areScopes, isScope } from '@/lib/scope';
 
 // FedCM requests include cookies; the browser requires credentialed CORS (also for errors, so the RP receives the error code)
@@ -163,6 +164,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
           scope: Array.from(scopes),
           token: generateCode(),
           expiresAt: expiresAt(60),
+          redirectUri: FEDCM_REDIRECT_URI_MARKER,
           codeChallenge: `${pkce.code_challenge_method}:${pkce.code_challenge}`
         },
       }),
