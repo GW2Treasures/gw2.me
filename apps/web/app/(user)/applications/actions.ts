@@ -1,7 +1,7 @@
 'use server';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { getFormDataString } from '@/lib/form-data';
@@ -18,6 +18,7 @@ export async function revokeAccess(_: FormState, formData: FormData): Promise<Fo
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   await db.$transaction([
     db.authorization.deleteMany({
       where: { userId: session.userId, client: { applicationId }}

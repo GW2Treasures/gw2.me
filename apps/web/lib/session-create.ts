@@ -4,7 +4,7 @@ import type { UserProviderType } from '@gw2me/database';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { accessCookie, authCookie } from './cookie';
-import { db } from './db';
+import { database } from './database';
 import { getSessionExpiresAt, sessionExpiredWhere } from './session-expiry';
 import { createSessionJwt } from './session-jwt';
 import { generateSessionToken, hashSessionToken } from './session-token';
@@ -26,6 +26,7 @@ export async function createSession({ userId, info, providerType, providerAccoun
   const id = randomUUID();
   const refreshToken = generateSessionToken(id);
 
+  const db = await database();
   const session = await db.userSession.create({
     data: {
       id,

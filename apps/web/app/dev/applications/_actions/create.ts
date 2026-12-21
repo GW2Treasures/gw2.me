@@ -1,7 +1,7 @@
 'use server';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { ClientType, Prisma } from '@gw2me/database';
 import { redirect } from 'next/navigation';
@@ -29,6 +29,7 @@ export async function createApplication(_: FormState, data: FormData): Promise<F
     return { error: 'Invalid email' };
   }
 
+  const db = await database();
   // make sure the email belongs to the user and is verified
   const ownsEmail = await db.userEmail.count({ where: { id: email, userId: session.userId, verified: true }});
   if(ownsEmail !== 1) {

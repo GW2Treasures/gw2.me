@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -8,7 +8,8 @@ import { deleteClientSecret, generateClientSecret } from '../_actions/secret';
 import { ClientForm } from '../form';
 import { Metadata } from 'next';
 
-const getClient = cache((clientId: string, applicationId: string, ownerId: string) => {
+const getClient = cache(async (clientId: string, applicationId: string, ownerId: string) => {
+  const db = await database();
   return db.client.findFirst({
     where: { id: clientId, applicationId, application: { ownerId }},
     include: { secrets: { select: { id: true, createdAt: true, usedAt: true }}}

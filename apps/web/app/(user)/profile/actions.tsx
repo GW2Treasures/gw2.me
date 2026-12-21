@@ -1,7 +1,7 @@
 'use server';
 
 import { createAction } from '@/lib/actions';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Prisma } from '@gw2me/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
@@ -32,6 +32,7 @@ export const updateSettings = createAction(async (_, formData) => {
     return { error: 'Invalid username. The username can only contain latin characters (a-z), numbers and the special characters period (.), underscore (_) and dash (-) and must be between 2 and 32 characters long.' };
   }
 
+  const db = await database();
   // check if username is not already taken
   const userExists = await db.user.findFirst({
     where: { name: username, id: { not: session.userId }},
@@ -87,6 +88,7 @@ export const updateEmails = createAction(async (_, formData) => {
 
   const defaultEmailId = getFormDataString(formData, 'default');
 
+  const db = await database();
   if(defaultEmailId) {
     try {
       // only connect emails owned by the current user

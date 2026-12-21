@@ -7,7 +7,7 @@ import { Icon, IconProp } from '@gw2treasures/ui';
 import { hasGW2Scopes, scopeToPermissions } from '@/lib/scope';
 import { cache, FC, ReactNode } from 'react';
 import { Button, LinkButton } from '@gw2treasures/ui/components/Form/Button';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Checkbox } from '@gw2treasures/ui/components/Form/Checkbox';
 import { PermissionList } from '@/components/Permissions/PermissionList';
 import { Notice } from '@gw2treasures/ui/components/Notice/Notice';
@@ -28,10 +28,13 @@ import { AuthorizationRequest } from '../types';
 import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
 
 const getPendingAuthorizationRequest = cache(
-  (id: string) => db.authorizationRequest.findUnique({
-    where: { id, state: AuthorizationRequestState.Pending },
-    include: { client: { include: { application: { include: { owner: true }}}}},
-  })
+  async (id: string) => {
+    const db = await database();
+    return db.authorizationRequest.findUnique({
+      where: { id, state: AuthorizationRequestState.Pending },
+      include: { client: { include: { application: { include: { owner: true }}}}},
+    });
+  }
 );
 
 export default async function AuthorizePage({ params }: PageProps<'/authorize/[id]'>) {
@@ -98,6 +101,7 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
     await cancelAuthorization(authRequest.id);
   }
 
+  const db = await database();
   // get emails
   const emails = user && scopes.has(Scope.Email)
     ? await db.userEmail.findMany({ where: { userId: user.id }, orderBy: { email: 'asc' }})
@@ -246,7 +250,8 @@ const ScopeItem: FC<ScopeItemProps> = ({ icon, children }) => {
   return <li><Icon icon={icon}/><div>{children}</div></li>;
 };
 
-function getApplicationGrant(applicationId: string, userId: string) {
+async function getApplicationGrant(applicationId: string, userId: string) {
+  const db = await database();
   return db.applicationGrant.findUnique({
     where: { userId_applicationId: { userId, applicationId }},
     include: {

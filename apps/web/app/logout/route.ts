@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { deleteLoginErrorCookie, deleteSessionCookies, SessionCookieName } from '@/lib/cookie';
 import { getSession } from '@/lib/session';
 import { parseSessionToken } from '@/lib/session-token';
@@ -21,6 +21,7 @@ export async function POST() {
   // (Any made-up token of a session already ends it in the proxy, so this doesn't allow more.)
   const sessionId = (await getSession())?.id ?? parseSessionToken(cookieStore.get(SessionCookieName)!.value)?.sessionId;
 
+  const db = await database();
   // use deleteMany instead of delete so it doesn't fail if the session was already deleted (e.g. revoked)
   if(sessionId) {
     await db.userSession.deleteMany({ where: { id: sessionId }});

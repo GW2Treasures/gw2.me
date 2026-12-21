@@ -1,5 +1,5 @@
 import { PageLayout } from '@/components/Layout/PageLayout';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -14,6 +14,7 @@ import { Metadata } from 'next';
 const getAccount = cache(async function getAccount(id: string) {
   const session = await getSessionOrRedirect();
 
+  const db = await database();
   const account = await db.account.findUnique({
     where: { id, userId: session.userId },
   });

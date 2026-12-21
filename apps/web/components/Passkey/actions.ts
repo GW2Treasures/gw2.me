@@ -14,7 +14,7 @@ import {
 } from '@simplewebauthn/server';
 import { generateUserID, isoBase64URL } from '@simplewebauthn/server/helpers';
 import { createChallengeJwt, verifyChallengeJwt } from './challenge';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { userAgent } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { getPreviousUser } from '@/app/login/form';
@@ -68,6 +68,7 @@ export async function getAuthenticationOptions({ ignoreRememberedUser }: Authent
 
   // if we know which user is trying to authenticate, we can limit the allowed credentials to their passkeys
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
+  const db = await database();
   const passkeys = rememberedUser
     ? await db.passkey.findMany({
         where: { userId: rememberedUser.id },
@@ -112,6 +113,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
     ?? aaguids[verification.registrationInfo.aaguid];
 
   let existingUserId: string | undefined;
+  const db = await database();
   if(params.type === 'add') {
     const currentSession = await getSession();
 
@@ -198,6 +200,7 @@ export async function submitAuthentication(challengeJwt: string, authentication:
   const { rpID, origin } = await getRelyingParty();
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
 
+  const db = await database();
   // get the used passkey from db
   const passkey = await db.passkey.findUnique({
     where: { id: authentication.id, userId: rememberedUser?.id },
@@ -305,6 +308,7 @@ async function getCurrentUserForRegistration(): Promise<UserForRegistration> {
     throw new Error('Not logged in');
   }
 
+  const db = await database();
   // get existing passkeys to exclude them from registration
   const existingPasskeys = await db.passkey.findMany({
     where: { userId: currentUser.id },

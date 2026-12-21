@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { Scope } from '@gw2me/client';
 import { authorizeInternal } from './actions';
 

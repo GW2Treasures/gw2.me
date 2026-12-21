@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { Client, ClientType } from '@gw2me/database';
 import { Scope } from '@gw2me/client';

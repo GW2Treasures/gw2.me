@@ -1,5 +1,5 @@
 import { expiresAt, isExpired } from '@/lib/date';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { assert } from '@/lib/oauth/assert';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { generateAccessToken, generateRefreshToken } from '@/lib/token';
@@ -26,6 +26,7 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
   const { client } = requestAuthorization;
   assert(client.id === client_id, OAuth2ErrorCode.invalid_request, 'client_id param does not match authorization.');
 
+  const db = await database();
   switch(grant_type) {
     case 'authorization_code': {
       const code = params['code'];

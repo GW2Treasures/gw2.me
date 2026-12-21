@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dbMock } from './db.mock';
+import { dbMock } from './database.mock';
 import { deriveNextSessionToken, refreshSession, REFRESH_TOKEN_GRACE_PERIOD } from './session-refresh';
 import { generateSessionToken, hashSessionToken, parseSessionToken } from './session-token';
 import { verifySessionJwt } from './session-jwt';

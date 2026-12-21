@@ -1,5 +1,5 @@
 import 'server-only';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { assert, tryOrFail } from '@/lib/oauth/assert';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { AuthenticationMethod } from '@/lib/oauth/types';
@@ -27,6 +27,7 @@ export async function getRequestAuthorization(
     .filter(([, used]) => used)
     .map(([key]) => key as AuthenticationMethod);
 
+  const db = await database();
   // no authentication provided
   if(usedAuthorization.length === 0) {
     // client_id is required then

@@ -1,12 +1,17 @@
 import { AccountsResponse, Scope } from '@gw2me/client';
 import { Authorization } from '@gw2me/database';
 import { NextResponse } from 'next/server';
-import { getApplicationGrantByAuthorization, OptionsHandler, withAuthorization } from '../auth';
+import { OptionsHandler, withAuthorization } from '../auth';
+import { database } from '@/lib/database';
 
 export const GET = withAuthorization([Scope.Accounts])(
   async (authorization: Authorization) => {
+    const db = await database();
+
     // get accounts from application grant
-    const applicationGrant = getApplicationGrantByAuthorization(authorization);
+    const applicationGrant = db.applicationGrant.findUnique({
+      where: { userId_applicationId: { userId: authorization.userId, applicationId: authorization.applicationId }}
+    });
     const [accounts, sharedAccounts] = await Promise.all([
       applicationGrant.accounts({
         orderBy: { createdAt: 'asc' },

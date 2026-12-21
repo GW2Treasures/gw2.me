@@ -1,5 +1,5 @@
 import { expiresAt, toTimestamp } from '@/lib/date';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { createJwt } from '@/lib/jwt';
 import { getSessionOrRedirect } from '@/lib/session';
 
@@ -53,6 +53,7 @@ export async function getAccountForChallenge(id: string) {
   // make sure the user is logged in and the account belongs the the current user
   const { userId } = await getSessionOrRedirect();
 
+  const db = await database();
   // find account in db and include an api token that can be used to verify the challenge
   const account = await db.account.findUnique({
     where: { id, userId },

@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import styles from './page.module.css';
 import { ApplicationImage } from '@/components/Application/ApplicationImage';
 import { PageLayout } from '@/components/Layout/PageLayout';
@@ -9,6 +9,7 @@ import { Metadata } from 'next';
 import { isTruthy } from '@gw2treasures/helper/is';
 
 const getApplications = unstable_cache(async function getApplications() {
+  const db = await database();
   const applications = await db.application.findMany({
     where: { public: true },
     select: { id: true, name: true, description: true, publicUrl: true, imageId: true },

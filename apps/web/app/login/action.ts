@@ -1,6 +1,6 @@
 'use server';
 
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { getUrl } from '@/lib/url';
 import { UserProviderRequestType } from '@gw2me/database';
@@ -56,6 +56,7 @@ export async function login(type: UserProviderRequestType, options: LoginOptions
   // generate PKCE verifier and challenge
   const pkce = providerConfig.supportsPKCE ? generatePKCEParameters() : undefined;
 
+  const db = await database();
   // store auth request in db so we can later verify the state and code challenge and append additional data
   await db.userProviderRequest.create({
     data: {

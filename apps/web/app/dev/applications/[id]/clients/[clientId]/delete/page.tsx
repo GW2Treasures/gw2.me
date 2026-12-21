@@ -6,12 +6,13 @@ import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { getSessionOrRedirect } from '@/lib/session';
 import { getApplicationById } from '../../../helper';
 import { cache } from 'react';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 
 
-const getClient = cache((clientId: string, applicationId: string, ownerId: string) => {
+const getClient = cache(async (clientId: string, applicationId: string, ownerId: string) => {
+  const db = await database();
   return db.client.findFirst({
     where: { id: clientId, applicationId, application: { ownerId }},
   });

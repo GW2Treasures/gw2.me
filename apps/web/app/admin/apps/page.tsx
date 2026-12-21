@@ -3,7 +3,7 @@ import { FormatDate } from '@/components/Format/FormatDate';
 import { Code } from '@/components/Layout/Code';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Icon } from '@gw2treasures/ui';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
@@ -13,7 +13,8 @@ import { ensureUserIsAdmin } from '../admin';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { Never } from '@/components/Format/Never';
 
-function getApps() {
+async function getApps() {
+  const db = await database();
   return db.client.findMany({
     include: {
       application: {

@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Scope, UserResponse } from '@gw2me/client';
 import { NextResponse } from 'next/server';
 import { OptionsHandler, withAuthorization } from '../auth';
@@ -7,6 +7,7 @@ import { ApiError, ApiErrorCode } from '../api-error';
 
 export const GET = withAuthorization([Scope.Identify])(
   async (authorization: Authorization) => {
+    const db = await database();
     const user = await db.user.findUnique({
       where: { id: authorization.userId },
       select: { id: true, name: true }

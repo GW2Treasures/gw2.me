@@ -1,6 +1,6 @@
 import { ApplicationImage } from '@/components/Application/ApplicationImage';
 import { PageLayout } from '@/components/Layout/PageLayout';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const getApplications = cache(async () => {
   const session = await getSessionOrRedirect();
 
+  const db = await database();
   return db.application.findMany({
     where: { ownerId: session.userId },
     select: {

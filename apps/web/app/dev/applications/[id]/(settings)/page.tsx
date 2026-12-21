@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { ApplicationForm } from './form';
 import { editApplication } from '../../_actions/edit';
@@ -11,6 +11,7 @@ export default async function EditApplicationPage({ params }: PageProps<'/dev/ap
   const session = await getSessionOrRedirect();
   const application = await getApplicationById(id, session.userId);
 
+  const db = await database();
   const emails = await db.userEmail.findMany({
     where: { userId: application.ownerId, verified: true },
   });

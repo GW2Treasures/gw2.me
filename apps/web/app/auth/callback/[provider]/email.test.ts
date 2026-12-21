@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { handleNewEmail } from './email';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { UserEmail } from '@gw2me/database';
 import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
 

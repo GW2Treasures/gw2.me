@@ -1,7 +1,7 @@
 'use server';
 
 import { expiresAt } from '@/lib/date';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { isString } from '@gw2treasures/helper/is';
 import { generateCode } from '@/lib/token';
@@ -54,6 +54,7 @@ export async function authorizeInternal(
   sharedAccountIds: string[],
   emailId: string | undefined | null
 ): Promise<{ error: string }> {
+  const db = await database();
   // get authorization request
   const authorizationRequest = await db.authorizationRequest.findUnique({
     where: { id, state: 'Pending', ...notExpired },

@@ -1,7 +1,7 @@
 'use server';
 
 import { notFound, redirect } from 'next/navigation';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { loginErrorCookie, userCookie } from '@/lib/cookie';
 import { createSession } from '@/lib/session-create';
 import { cookies } from 'next/headers';
@@ -19,6 +19,7 @@ export async function devLogin(name: string) {
     redirect('/login');
   }
 
+  const db = await database();
   const { id: userId } = await db.user.upsert({
     where: { name },
     create: { name },

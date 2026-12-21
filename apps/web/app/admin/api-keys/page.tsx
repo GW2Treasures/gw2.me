@@ -2,7 +2,7 @@ import { FormatDate } from '@/components/Format/FormatDate';
 import { Code } from '@/components/Layout/Code';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Icon } from '@gw2treasures/ui';
 import { CopyButton } from '@gw2treasures/ui/components/Form/Buttons/CopyButton';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -14,7 +14,8 @@ import { Permission } from '@gw2api/types/data/tokeninfo';
 import { PermissionCount } from '@/components/Permissions/PermissionCount';
 import { Never } from '@/components/Format/Never';
 
-function getApiKeys() {
+async function getApiKeys() {
+  const db = await database();
   return db.apiToken.findMany({
     include: {
       account: {

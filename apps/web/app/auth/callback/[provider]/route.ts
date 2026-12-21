@@ -1,5 +1,5 @@
 import { deleteLoginErrorCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { createSession } from '@/lib/session-create';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
@@ -57,6 +57,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
   let requestType: UserProviderRequestType | undefined;
 
+  const db = await database();
   try {
     // get request from db
     const authRequest = await db.userProviderRequest.findUniqueOrThrow({

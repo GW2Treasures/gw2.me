@@ -1,6 +1,6 @@
 import { FormatDate } from '@/components/Format/FormatDate';
 import { Code } from '@/components/Layout/Code';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { notExpired } from '@/lib/db/helper';
 import { getSessionOrRedirect } from '@/lib/session';
 import { Icon } from '@gw2treasures/ui';
@@ -11,7 +11,8 @@ import { getApplicationById } from '../helper';
 import styles from './page.module.css';
 import { Metadata } from 'next';
 
-const getClients = (applicationId: string, ownerId: string) => {
+const getClients = async (applicationId: string, ownerId: string) => {
+  const db = await database();
   return db.client.findMany({
     where: { applicationId, application: { ownerId }},
     include: {

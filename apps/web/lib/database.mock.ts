@@ -4,9 +4,10 @@ import { mockDeep, mockReset } from 'vitest-mock-extended';
 
 export const dbMock = mockDeep<PrismaClient>();
 
-vi.mock('./db', () => ({
+vi.mock('./database', () => ({
   __esModule: true,
-  db: dbMock,
+  // eslint-disable-next-line require-await
+  database: async () => dbMock,
 }));
 
 beforeEach(() => {

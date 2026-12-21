@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { assert, fail, tryOrFail } from '@/lib/oauth/assert';
 import { Scope } from '@gw2me/client';
@@ -12,6 +12,7 @@ import type { AuthorizationRequestData } from '@/app/(authorize)/authorize/types
 export const getApplicationByClientId = cache(async function getApplicationByClientId(clientId: string | undefined) {
   assert(clientId, OAuth2ErrorCode.invalid_request, 'client_id is missing');
 
+  const db = await database();
   const client = await db.client.findUnique({
     where: { id: clientId },
     select: {

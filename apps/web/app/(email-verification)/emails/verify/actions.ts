@@ -1,7 +1,7 @@
 'use server';
 
 import { createAction } from '@/lib/actions';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getEmailVerificationTokenMinCreatedAt, hashEmailVerificationToken, resendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { getSession } from '@/lib/session';
@@ -20,6 +20,7 @@ export const verifyEmail = createAction(async (_, formData) => {
     return { error: 'This verification link is invalid or has expired.' };
   }
 
+  const db = await database();
   // only verify the email if the token is valid, not expired and belongs to an email of the current user
   const { count } = await db.userEmail.updateMany({
     where: {

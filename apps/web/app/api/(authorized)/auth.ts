@@ -1,5 +1,5 @@
 import { corsHeaders } from '@/lib/cors-header';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { checkProof, supportedDPoPAlgorithms } from '@/lib/oauth/dpop';
 import { getOAuth2ErrorStatus, OAuth2AuthorizationError, OAuth2Error, OAuth2ErrorCode, OAuth2MissingAuthorizationError } from '@/lib/oauth/error';
 import { getUrlFromRequest } from '@/lib/url';
@@ -19,6 +19,7 @@ type RouteHandler<Context> = ((request: NextRequest, context: Context) => Promis
 export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }): (handler: AuthorizedRouteHandler<Context>) => RouteHandler<Context> {
   return function(handler) {
     return async function(request: NextRequest, context: Context) {
+      const db = await database();
       try {
         // get authorization header
         const auth = request.headers.get('Authorization');
@@ -250,7 +251,8 @@ function responseHeaders(request: NextRequest) {
   };
 }
 
-export function getApplicationGrantByAuthorization(authorization: Authorization) {
+export async function getApplicationGrantByAuthorization(authorization: Authorization) {
+  const db = await database();
   return db.applicationGrant.findUnique({
     where: { userId_applicationId: { userId: authorization.userId, applicationId: authorization.applicationId }}
   });

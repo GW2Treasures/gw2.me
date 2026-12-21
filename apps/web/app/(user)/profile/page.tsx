@@ -1,5 +1,5 @@
 import { getSessionOrRedirect } from '@/lib/session';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -20,6 +20,7 @@ import { Icon } from '@gw2treasures/ui';
 const getUserData = cache(async () => {
   const { userId } = await getSessionOrRedirect();
 
+  const db = await database();
   const user = await db.user.findUnique({
     where: { id: userId },
     include: { emails: { orderBy: { email: 'asc' }}}

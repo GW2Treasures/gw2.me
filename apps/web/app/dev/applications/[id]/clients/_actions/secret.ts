@@ -1,7 +1,7 @@
 'use server';
 
 import { createAction, error } from '@/lib/actions';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
 import { generateClientSecretAndHash } from '@/lib/token';
@@ -25,6 +25,7 @@ export const generateClientSecret = createAction<GenerateClientSecretFormState>(
     error('Invalid client id.');
   }
 
+  const db = await database();
   const client = await db.client.findUnique({
     where: { id: clientId, application: { ownerId: session.userId }},
     select: {
@@ -75,6 +76,7 @@ export const deleteClientSecret = createAction(async function deleteClientSecret
     error('Invalid secret id.');
   }
 
+  const db = await database();
   const client = await db.client.findFirst({
     where: {
       secrets: { some: { id: clientSecretId }},

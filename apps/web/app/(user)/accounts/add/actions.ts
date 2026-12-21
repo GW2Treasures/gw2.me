@@ -2,7 +2,7 @@
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { getApiKeyVerificationName } from '@/lib/api-key-verification-name';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
 import { getSessionOrRedirect } from '@/lib/session';
 import { getSafeReturnTo } from '@/lib/return-to';
@@ -49,6 +49,7 @@ export async function addAccount(returnTo: string | undefined, requireVerificati
     return { error: 'Could not load account from Guild Wars 2 API.' };
   }
 
+  const db = await database();
   // check if this exact api key is already known
   const tokenExists = await db.apiToken.count({ where: { id: tokeninfo.id }});
   if(tokenExists > 0) {

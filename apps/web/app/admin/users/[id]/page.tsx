@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/Layout/PageTitle';
 import { Provider } from '@/components/Provider/Provider';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
 import { isExpired } from '@/lib/date';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getEmailVerificationTokenMinCreatedAt, sendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { AuthorizationRequestState } from '@gw2me/database';
@@ -25,7 +25,8 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Never } from '@/components/Format/Never';
 
-const getUser = cache(function getUser(id: string) {
+const getUser = cache(async function getUser(id: string) {
+  const db = await database();
   return db.user.findUnique({
     where: { id },
     include: {
