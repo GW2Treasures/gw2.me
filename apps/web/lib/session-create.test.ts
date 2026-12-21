@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
-import { dbMock } from './db.mock';
+import { dbMock } from './database.mock';
 import { createSession } from './session-create';
 import { AccessCookieName, SessionCookieName } from './cookie';
 import { hashSessionToken, parseSessionToken } from './session-token';

@@ -1,7 +1,7 @@
 'use server';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -13,6 +13,7 @@ export async function deleteApplication(id: string): Promise<FormState> {
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   try {
     await db.application.deleteMany({
       where: { ownerId: session.userId, id }

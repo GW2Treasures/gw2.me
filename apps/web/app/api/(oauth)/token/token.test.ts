@@ -1,6 +1,6 @@
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { assertPKCECodeChallenge, handleTokenRequest } from './token';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { Account, Authorization, Client } from '@gw2me/database';
 import { expiresAt } from '@/lib/date';
 import { Scope } from '@gw2me/client';

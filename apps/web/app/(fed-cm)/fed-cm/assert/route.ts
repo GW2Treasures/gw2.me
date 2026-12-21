@@ -3,7 +3,7 @@ import { getUser } from '@/lib/session';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { corsHeaders, type CorsOptions } from '@/lib/cors-header';
 import { AuthorizationRequestType, AuthorizationType, Prisma } from '@gw2me/database';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { generateCode } from '@/lib/token';
 import { expiresAt } from '@/lib/date';
 import { Scope } from '@gw2me/client';
@@ -20,6 +20,7 @@ import { areScopes, isScope } from '@/lib/scope';
 const fedCmCors: CorsOptions = { credentials: true };
 
 export async function POST(request: NextRequest): Promise<NextResponse<IdentityAssertionResponse>> {
+  const db = await database();
   try {
     // verify `Sec-Fetch-Dest: webidentity` header is set
     assert(isValidWebIdentityRequest(request), OAuth2ErrorCode.invalid_request, 'Missing `Sec-Fetch-Dest: webidentity` header');

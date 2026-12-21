@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { SubtokenResponse, Scope } from '@gw2me/client';
 import { NextResponse } from 'next/server';
 import { Gw2Scopes, OptionsHandler, withAuthorization } from '../../../auth';
@@ -19,6 +19,7 @@ export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>
       ? parsePermissions(request.nextUrl.searchParams.get('permissions')!, authorizedPermissions)
       : authorizedPermissions;
 
+    const db = await database();
     // load account and api token
     const account = await db.account.findFirst({
       where: {
@@ -84,6 +85,7 @@ async function createSubtoken(apiToken: { id: string, token: string }, requiredP
 
   // create subtoken
   let apiResponse;
+  const db = await database();
   try {
     apiResponse = await fetchGw2Api(`/v2/createsubtoken?expire=${expire.toISOString()}&permissions=${requiredPermissions.join(',')}`, { accessToken: apiToken.token });
   } catch(e) {

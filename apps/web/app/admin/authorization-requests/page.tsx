@@ -2,7 +2,7 @@ import { FormatDate } from '@/components/Format/FormatDate';
 import { Code } from '@/components/Layout/Code';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { AuthorizationRequestState } from '@gw2me/database';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
@@ -16,7 +16,8 @@ import { Icon } from '@gw2treasures/ui';
 import { Features, State } from './components';
 import { Never } from '@/components/Format/Never';
 
-function getAuthorizationRequests() {
+async function getAuthorizationRequests() {
+  const db = await database();
   return db.authorizationRequest.findMany({
     include: {
       client: { select: { application: { select: { imageId: true, name: true }}}},

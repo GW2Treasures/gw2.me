@@ -1,7 +1,7 @@
 'use server';
 
 import { createAction } from '@/lib/actions';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
 import { SharedAccountState } from '@gw2me/database';
@@ -22,6 +22,7 @@ export const manageSharedAccount = createAction(async (_, formData) => {
   }
 
   const sharedAccountId = deleteSharedAccountId ?? acceptSharedAccountId!;
+  const db = await database();
   const account = await db.sharedAccount.findUnique({
     where: { id: sharedAccountId, userId: session.userId }
   });

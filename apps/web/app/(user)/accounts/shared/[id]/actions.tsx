@@ -1,7 +1,7 @@
 'use server';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -19,6 +19,7 @@ export async function updateDisplayName(id: string, state: FormState, formData: 
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   await db.sharedAccount.updateMany({
     where: { id, userId: session.userId },
     data: { displayName: displayName.trim() || null }
@@ -35,6 +36,7 @@ export async function removeAccount(id: string): Promise<FormState> {
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   const account = await db.sharedAccount.findUnique({
     where: { id, userId: session.userId }
   });

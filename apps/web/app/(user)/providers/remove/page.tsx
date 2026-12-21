@@ -1,6 +1,6 @@
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { ProviderIcon, ProviderName } from '@/components/Provider/Provider';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { notFound } from 'next/navigation';
 import styles from './page.module.css';
@@ -25,6 +25,7 @@ export default async function RemoveProviderPage({ searchParams }: PageProps<'/p
     notFound();
   }
 
+  const db = await database();
   const userProvider = await db.userProvider.findUnique({
     where: { provider_providerAccountId: { provider, providerAccountId }, userId: session.userId },
   });

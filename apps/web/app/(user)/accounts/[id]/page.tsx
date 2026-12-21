@@ -1,5 +1,5 @@
 import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitButton';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect, getUser } from '@/lib/session';
 import { Label } from '@gw2treasures/ui/components/Form/Label';
 import { TextInput } from '@gw2treasures/ui/components/Form/TextInput';
@@ -32,6 +32,7 @@ import { Metadata } from 'next';
 const getAccount = cache(async function getAccount(id: string) {
   const session = await getSessionOrRedirect();
 
+  const db = await database();
   const account = await db.account.findUnique({
     where: { id, userId: session.userId },
     include: {
@@ -47,7 +48,8 @@ const getAccount = cache(async function getAccount(id: string) {
   return account;
 });
 
-const getApplications = cache(function getApplications(accountId: string, userId: string) {
+const getApplications = cache(async function getApplications(accountId: string, userId: string) {
+  const db = await database();
   return db.applicationGrant.findMany({
     where: {
       OR: [

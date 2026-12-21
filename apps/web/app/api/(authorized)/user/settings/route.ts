@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { Scope } from '@gw2me/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { getApplicationGrantByAuthorization, OptionsHandler, withAuthorization } from '../../auth';
@@ -38,6 +38,7 @@ export const POST = withAuthorization([Scope.Identify])(
       throw new ApiError(ApiErrorCode.not_found, 'Application grant not found');
     }
 
+    const db = await database();
     // update settings
     await db.applicationUserSettings.upsert({
       where: { applicationGrantId: grant.id },

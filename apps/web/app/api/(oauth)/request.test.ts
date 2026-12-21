@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { Client, ClientType } from '@gw2me/database';
 import { handleRequest } from './request';

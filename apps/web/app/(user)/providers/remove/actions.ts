@@ -1,6 +1,6 @@
 'use server';
 import { createAction } from '@/lib/actions';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { isValidProviderType } from '@/lib/provider';
 import { getSession } from '@/lib/session';
@@ -31,6 +31,7 @@ export const removeProvider = createAction(async (_, formData) => {
     return { error: 'Cannot remove the current login provider' };
   }
 
+  const db = await database();
   await db.userProvider.delete({
     where: { provider_providerAccountId: { provider, providerAccountId }, userId: session.userId }
   });

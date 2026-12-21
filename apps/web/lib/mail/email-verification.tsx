@@ -1,5 +1,5 @@
 import VerifyEmailMail from '@gw2me/emails/verify-email';
-import { db } from '../db';
+import { database } from '../database';
 import { sendMail } from '../mail';
 import { createHash, randomBytes } from 'node:crypto';
 import { getUrl } from '../url';
@@ -15,6 +15,7 @@ export async function sendEmailVerificationMail(emailId: string) {
   const token = generateEmailVerificationToken();
   const tokenHash = hashEmailVerificationToken(token);
 
+  const db = await database();
   // only the hash of the token is stored, the token itself is only included in the mail
   await db.userEmail.update({
     where: { id: emailId },
@@ -32,6 +33,7 @@ export async function resendEmailVerificationMail(userId: string, where: { id: s
   const token = generateEmailVerificationToken();
   const tokenHash = hashEmailVerificationToken(token);
 
+  const db = await database();
   // check the cooldown and store the new token in a single query,
   // so concurrent requests can't all pass the cooldown check and send multiple mails
   const { count } = await db.userEmail.updateMany({
@@ -71,6 +73,7 @@ export async function resendEmailVerificationMail(userId: string, where: { id: s
  * If sending fails, the token is removed again (so the cooldown does not block a retry) and the error is rethrown.
  */
 async function deliverEmailVerificationMail(token: string, tokenHash: string) {
+  const db = await database();
   const { email, user } = await db.userEmail.findUniqueOrThrow({
     where: { verificationToken: tokenHash },
     select: { email: true, user: { select: { name: true }}}

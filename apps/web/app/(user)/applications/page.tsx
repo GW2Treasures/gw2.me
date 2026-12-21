@@ -1,5 +1,5 @@
 import { getSessionOrRedirect } from '@/lib/session';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { cache } from 'react';
 import Link from 'next/link';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -17,6 +17,7 @@ import { FormatDate } from '@/components/Format/FormatDate';
 const getUserData = cache(async () => {
   const session = await getSessionOrRedirect();
 
+  const db = await database();
   const applications = await db.application.findMany({
     where: { users: { some: { userId: session.userId }}},
     select: {

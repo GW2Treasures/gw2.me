@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { getApplicationById } from '../helper';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
@@ -10,7 +10,8 @@ import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
 import { Metadata } from 'next';
 
-const getUsers = (applicationId: string, ownerId: string) => {
+const getUsers = async (applicationId: string, ownerId: string) => {
+  const db = await database();
   return db.applicationGrant.findMany({
     where: { applicationId, application: { ownerId }, scope: { has: Scope.Identify }},
     include: {

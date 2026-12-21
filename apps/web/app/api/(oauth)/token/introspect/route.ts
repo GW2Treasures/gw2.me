@@ -1,7 +1,7 @@
 import { assert } from '@/lib/oauth/assert';
 import { handleRequest, handleOptionsRequest } from '../../request';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { IntrospectTokenResponse } from '@gw2me/client';
 import { isExpired, toTimestamp } from '@/lib/date';
 
@@ -9,6 +9,7 @@ export const POST = handleRequest(async ({ params, requestAuthorization }): Prom
   const token = params['token'];
   assert(token, OAuth2ErrorCode.invalid_request, 'Missing token parameter');
 
+  const db = await database();
   // load authorization
   const authorization = await db.authorization.findFirst({
     where: { token, clientId: requestAuthorization.client.id },

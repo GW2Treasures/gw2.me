@@ -3,7 +3,7 @@
 import { verifyJwt } from '@/lib/jwt';
 import { TpOrderChallengeJwtPayload, getAccountForChallenge } from './challenge';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 
 type VerifyChallengeActionErrorMessageId = 'invalid_challenge' | 'account_not_found' | 'account_already_verified' | 'api_key_not_found' | 'gw2api_error' | 'pending' | 'unknown';
@@ -17,6 +17,7 @@ export type VerifyChallengeActionResult =
   | { success?: undefined, error?: undefined };
 
 export async function verifyChallenge(challengeJwt: string): Promise<VerifyChallengeActionResult> {
+  const db = await database();
   try {
     // get userId from session
     const { userId } = await getSessionOrRedirect();

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cookies, headers } from 'next/headers';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { SessionHeaderName } from './session-header';
@@ -53,6 +53,7 @@ export const getUser = cache(async function getUser() {
     return undefined;
   }
 
+  const db = await database();
   const user = await db.user.findUnique({
     where: { id: session.userId },
     include: { defaultEmail: { select: { id: true, email: true }}}

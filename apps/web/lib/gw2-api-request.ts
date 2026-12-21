@@ -1,5 +1,5 @@
 import { FetchOptions, Gw2ApiError, fetchGw2Api as fetch } from '@gw2api/fetch';
-import { db } from './db';
+import { database } from './database';
 import { AuthenticatedOptions, EndpointType, KnownEndpoint, OptionsByEndpoint } from '@gw2api/types/endpoints';
 
 const schema = '2022-03-23T19:00:00.000Z';
@@ -15,6 +15,7 @@ export async function fetchGw2Api<Url extends KnownEndpoint | (string & {})>(end
   const startTime = performance.now();
 
   let response;
+  const db = await database();
   try {
     console.log(`> ${endpoint}`);
     response = await fetch<Url, Schema>(endpoint, { schema, ...options, ...fetchOptions });

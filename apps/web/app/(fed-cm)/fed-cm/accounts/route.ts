@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getUser } from '@/lib/session';
 import accountIcon from './fed-cm-account.png';
 import { getUrl } from '@/lib/url';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { corsHeaders, type CorsOptions } from '@/lib/cors-header';
 import { IdentityProviderAccountList, isValidWebIdentityRequest } from '@fedcm/server';
@@ -12,6 +12,7 @@ import { assert } from '@/lib/oauth/assert';
 const fedCmCors: CorsOptions = { credentials: true };
 
 export async function GET(request: NextRequest): Promise<NextResponse<IdentityProviderAccountList>> {
+  const db = await database();
   try {
     assert(isValidWebIdentityRequest(request), OAuth2ErrorCode.invalid_request, { description: 'Missing `Sec-Fetch-Dest: webidentity` header' });
 

@@ -1,9 +1,10 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { NextRequest } from 'next/server';
 import { notFound } from 'next/navigation';
 
 export async function GET(request: NextRequest, { params }: RouteContext<'/api/file/[id]'>) {
   const { id } = await params;
+  const db = await database();
   const file = await db.file.findUnique({ where: { id }});
 
   if(!file) {

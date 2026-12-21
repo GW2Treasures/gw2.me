@@ -1,7 +1,7 @@
 'use server';
 
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession, getUser } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { createAction } from '@/lib/actions';
@@ -25,6 +25,7 @@ export async function updateDisplayName(id: string, state: FormState, formData: 
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   await db.account.updateMany({
     where: { id, userId: session.userId },
     data: { displayName: displayName.trim() || null }
@@ -48,6 +49,7 @@ export const deleteApiKey = createAction(async function deleteApiKey(_, formData
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   try {
     await db.apiToken.delete({ where: { id, account: { userId: session.userId }}});
   } catch {
@@ -73,6 +75,7 @@ export const shareAccount = createAction(async function shareAccount(_, formData
     return { error: 'Please enter a username' };
   }
 
+  const db = await database();
   // find account
   const account = await db.account.findUnique({
     where: { id: accountId, userId: owner.id },
@@ -133,6 +136,7 @@ export const manageSharedUser = createAction(async (_, formData) => {
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   if(removeSharedAccountId) {
     const shared = await db.sharedAccount.delete({
       where: { id: removeSharedAccountId, account: { userId: session.userId }},

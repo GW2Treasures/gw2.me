@@ -1,12 +1,13 @@
 import 'server-only';
 
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getUser } from '@/lib/session';
 import { getRelyingParty } from './utils.server';
 import { type FC, Suspense } from 'react';
 import { SignalPasskeysClient } from './SignalPasskeys.client';
 
 async function getAvailablePasskeyIds(userId: string) {
+  const db = await database();
   const passkeys = await db.passkey.findMany({
     where: { userId },
     select: { id: true },

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac } from 'node:crypto';
-import { db } from './db';
+import { database } from './database';
 import { deriveKey } from './jwt';
 import { getSessionExpiresAt, sessionValidWhere } from './session-expiry';
 import { createSessionJwt, SessionJwtData } from './session-jwt';
@@ -84,6 +84,7 @@ async function tryRefreshSession(
   const now = new Date();
   const hash = hashSessionToken(token);
 
+  const db = await database();
   const session = await db.userSession.findFirst({
     where: { id: sessionId, ...sessionValidWhere(now) },
     select: {

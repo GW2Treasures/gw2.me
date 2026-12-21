@@ -10,10 +10,11 @@ import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitBut
 import Link from 'next/link';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { getSessionOrRedirect } from '@/lib/session';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 
 export default async function CreateApplicationPage() {
   const { userId } = await getSessionOrRedirect();
+  const db = await database();
   const emails = await db.userEmail.findMany({
     where: { userId, verified: true },
   });

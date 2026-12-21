@@ -6,7 +6,7 @@ import { AuthorizationRequestExpiration, cancelAuthorizationRequest, createAutho
 import { authorizeInternal } from '@/app/(authorize)/authorize/[id]/actions';
 import { createRedirectUrl } from '@/lib/redirectUrl';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getSession } from '@/lib/session';
 import { AuthorizationUrlRequestUriParams } from '@gw2me/client';
 import { assert } from '@/lib/oauth/assert';
@@ -61,7 +61,8 @@ export async function GET(httpRequest: NextRequest): Promise<never> {
   redirect(`/authorize/${authorizationRequest.id}`);
 }
 
-function getApplicationGrant(applicationId: string, userId: string) {
+async function getApplicationGrant(applicationId: string, userId: string) {
+  const db = await database();
   return db.applicationGrant.findUnique({
     where: { userId_applicationId: { userId, applicationId }},
     include: {
@@ -112,6 +113,7 @@ async function validatePushedRequest(params: Partial<AuthorizationUrlRequestUriP
   const authorizationId = requestUri.substring(expectedPrefix.length);
   assert(authorizationId, OAuth2ErrorCode.invalid_request, 'Invalid request_uri');
 
+  const db = await database();
   const authorizationRequest = await db.authorizationRequest.findUnique({
     where: { id: authorizationId, type: 'OAuth2_PAR', state: 'Pushed', ...notExpired }
   });

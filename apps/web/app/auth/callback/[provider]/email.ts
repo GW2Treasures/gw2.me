@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { Prisma } from '@gw2me/database';
 import { ProviderProfile } from '@/app/auth/providers';
@@ -10,6 +10,7 @@ export async function handleNewEmail(userId: string, profile: Pick<ProviderProfi
     return;
   }
 
+  const db = await database();
   // check if the user has a default email already
   const hasDefault = 0 < await db.userEmail.count({
     where: { isDefaultForUserId: userId }

@@ -1,6 +1,6 @@
 'use server';
 
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
 import { ClientType } from '@gw2me/database';
@@ -14,6 +14,7 @@ export async function addClient(applicationId: string, _: FormState, form: FormD
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   // get the existing application and verify ownership
   const application = await db.application.findUnique({
     where: { id: applicationId, ownerId: session.userId },

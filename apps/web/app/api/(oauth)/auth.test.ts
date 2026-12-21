@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, beforeAll } from 'vitest';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { getRequestAuthorization, RequestAuthorization } from './auth';
-import { dbMock } from '@/lib/db.mock';
+import { dbMock } from '@/lib/database.mock';
 import { Client, ClientSecret, ClientType } from '@gw2me/database';
 import { generateClientSecretAndHash } from '@/lib/token';
 

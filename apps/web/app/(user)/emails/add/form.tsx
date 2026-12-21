@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { sendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { getSession } from '@/lib/session';
@@ -45,6 +45,7 @@ async function addEmail(returnTo: undefined | string, _: FormState, formData: Fo
     return { error: 'Invalid email' };
   }
 
+  const db = await database();
   try {
     const { id } = await db.userEmail.create({
       data: { email, userId: session.userId },

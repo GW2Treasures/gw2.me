@@ -1,5 +1,5 @@
 import { getSessionOrRedirect } from '@/lib/session';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -17,6 +17,7 @@ import commonStyles from '@gw2treasures/ui/common.module.css';
 const getAccounts = cache(async () => {
   const session = await getSessionOrRedirect();
 
+  const db = await database();
   const [accounts, sharedAccounts] = await Promise.all([
     db.account.findMany({
       where: { userId: session.userId },

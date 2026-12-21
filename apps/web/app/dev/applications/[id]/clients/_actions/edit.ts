@@ -1,6 +1,6 @@
 'use server';
 
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
 import { getSession } from '@/lib/session';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
@@ -12,6 +12,7 @@ export async function editOAuth2Client(applicationId: string, clientId: string, 
     return { error: 'Not logged in' };
   }
 
+  const db = await database();
   // get the existing application and verify ownership
   const application = await db.application.findUnique({
     where: { id: applicationId, ownerId: session.userId },

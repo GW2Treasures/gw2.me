@@ -3,7 +3,7 @@ import { Code } from '@/components/Layout/Code';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { PageTitle } from '@/components/Layout/PageTitle';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { isTruthy } from '@gw2treasures/helper/is';
 import { Icon } from '@gw2treasures/ui';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
@@ -17,7 +17,8 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Never } from '@/components/Format/Never';
 
-const getClient = cache(function getClient(id: string) {
+const getClient = cache(async function getClient(id: string) {
+  const db = await database();
   return db.client.findUnique({
     where: { id },
     include: {

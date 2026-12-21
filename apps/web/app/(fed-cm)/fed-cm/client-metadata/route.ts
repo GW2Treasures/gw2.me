@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { IdentityAssertionErrorResponse, IdentityProviderClientMetadata } from '@fedcm/server';
 import { assert } from '@/lib/oauth/assert';
 import { getUrl } from '@/lib/url';
 
 export async function GET(request: NextRequest): Promise<NextResponse<IdentityProviderClientMetadata | IdentityAssertionErrorResponse>> {
+  const db = await database();
   try {
     // get client_id query parameter
     const clientId = request.nextUrl.searchParams.get('client_id');

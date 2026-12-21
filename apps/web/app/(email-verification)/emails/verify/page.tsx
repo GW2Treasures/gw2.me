@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { getEmailVerificationTokenMinCreatedAt, hashEmailVerificationToken } from '@/lib/mail/email-verification';
 import { getSession } from '@/lib/session';
 import { LoginForm } from '@/app/login/form';
@@ -78,7 +78,8 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/emai
   );
 }
 
-function findEmailByToken(token: string) {
+async function findEmailByToken(token: string) {
+  const db = await database();
   return db.userEmail.findUnique({
     where: { verificationToken: hashEmailVerificationToken(token), verified: false },
     select: { email: true, userId: true, verificationTokenCreatedAt: true, user: { select: { name: true }}}

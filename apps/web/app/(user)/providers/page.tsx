@@ -1,5 +1,5 @@
 import { getSession, getSessionOrRedirect } from '@/lib/session';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { cache } from 'react';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { Table } from '@gw2treasures/ui/components/Table/Table';
@@ -25,6 +25,7 @@ import { sessionValidWhere } from '@/lib/session-expiry';
 const getUserData = cache(async () => {
   const currentSession = await getSessionOrRedirect();
 
+  const db = await database();
   const [sessions, providers] = await Promise.all([
     db.userSession.findMany({
       where: { userId: currentSession.userId, ...sessionValidWhere(new Date()) },
@@ -156,6 +157,7 @@ async function revokeAllSessions() {
     return;
   }
 
+  const db = await database();
   await db.userSession.deleteMany({
     where: { id: { not: session.id }, userId: session.userId }
   });

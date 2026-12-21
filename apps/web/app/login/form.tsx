@@ -11,7 +11,7 @@ import { LoginOptions, login } from './action';
 import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { cookies } from 'next/headers';
 import { verifyJwt } from '@/lib/jwt';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { revalidatePath } from 'next/cache';
 import { deleteUserCookie, LoginErrorCookieName, UserCookieName } from '@/lib/cookie';
 import { PasskeyAuthenticationButton } from '@/components/Passkey/PasskeyAuthenticationButton';
@@ -108,6 +108,7 @@ export async function getPreviousUser() {
     return undefined;
   }
 
+  const db = await database();
   const user = await db.user.findUnique({
     where: { id: jwtPayload.sub },
     select: {

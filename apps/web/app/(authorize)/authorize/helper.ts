@@ -1,6 +1,6 @@
 import { AuthorizationRequestType, Prisma } from '@gw2me/database';
 import { AuthorizationRequestData, AuthorizationRequest } from './types';
-import { db } from '@/lib/db';
+import { database } from '@/lib/database';
 import { expiresAt } from '@/lib/date';
 import { notExpired } from '@/lib/db/helper';
 import { getSession } from '@/lib/session';
@@ -12,6 +12,7 @@ export const AuthorizationRequestExpiration: Record<AuthorizationRequestType, nu
 };
 
 export async function createAuthorizationRequest<T extends AuthorizationRequestType>(type: T, data: AuthorizationRequestData<T>): Promise<AuthorizationRequest> {
+  const db = await database();
   // TODO: verify???
 
   const authorizationRequest = await db.authorizationRequest.create({
@@ -29,6 +30,7 @@ export async function createAuthorizationRequest<T extends AuthorizationRequestT
 }
 
 export async function cancelAuthorizationRequest(id: string) {
+  const db = await database();
   const canceled = await db.authorizationRequest.update({
     where: { id, state: { in: ['Pending', 'Pushed'] }, ...notExpired },
     data: {
