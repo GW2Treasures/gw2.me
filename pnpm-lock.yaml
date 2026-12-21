@@ -333,9 +333,6 @@ importers:
       '@gw2me/emails':
         specifier: workspace:*
         version: link:../../packages/emails
-      '@gw2me/onig':
-        specifier: workspace:*
-        version: link:../../packages/onig
       '@gw2treasures/helper':
         specifier: 0.0.6
         version: 0.0.6
@@ -390,6 +387,9 @@ importers:
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
+      vscode-oniguruma:
+        specifier: 2.0.1
+        version: 2.0.1
     devDependencies:
       '@gw2api/types':
         specifier: 0.0.43
@@ -547,12 +547,6 @@ importers:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
-
-  packages/onig:
-    devDependencies:
-      vscode-oniguruma:
-        specifier: 2.0.1
-        version: 2.0.1
 
 packages:
 
