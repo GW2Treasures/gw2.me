@@ -117,7 +117,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       const authorizationRequest = await createAuthorizationRequest(AuthorizationRequestType.FedCM, authorizationRequestData);
 
       // get URL of the authorization request
-      const continue_on = getUrl(`/authorize/${authorizationRequest.id}`);
+      const continue_on = await getUrl(`/authorize/${authorizationRequest.id}`);
 
       // return the continue_on URL to the client
       // if the client does not support continue_on, the client will simply show an error

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { createSession } from '@/lib/session-create';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
-import { providers } from '@/app/auth/providers';
+import { getProvider } from '@/app/auth/providers';
 import { LoginError } from '@/app/login/form';
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
   const cookieStore = await cookies();
 
   // get provider
-  const provider = providers[providerName];
+  const provider = await getProvider(providerName);
 
   // make sure provider exists and is configured
   if(!provider) {
@@ -185,11 +185,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     });
 
     cookieStore.set(await userCookie(userId));
-    deleteLoginErrorCookie(cookieStore);
+    await deleteLoginErrorCookie(cookieStore);
 
     // redirect
     return NextResponse.redirect(
-      getUrl(returnUrl),
+      await getUrl(returnUrl),
       { headers: { 'Set-Login': 'logged-in' }}
     );
   } catch(error) {
@@ -218,7 +218,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
  */
 async function errorRedirect(url: string) {
   return NextResponse.redirect(
-    getUrl(url),
+    await getUrl(url),
     await getSession() ? undefined : { headers: { 'Set-Login': 'logged-out' }}
   );
 }

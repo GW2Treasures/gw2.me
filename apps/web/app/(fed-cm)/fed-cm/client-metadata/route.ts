@@ -28,7 +28,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
       privacy_policy_url: client.application.privacyPolicyUrl || undefined,
       terms_of_service_url: client.application.termsOfServiceUrl || undefined,
       icons: client.application.imageId
-        ? [{ url: getUrl(`/api/file/${client.application.imageId}`), size: 128 }]
+        ? [{ url: await getUrl(`/api/file/${client.application.imageId}`), size: 128 }]
         : undefined
     });
   } catch(error) {

@@ -76,7 +76,7 @@ export async function proxy(request: NextRequest) {
 
   // only redirect page loads, server actions POST to the page url and check the session themselves
   const loginRequired = (request.method === 'GET' || request.method === 'HEAD') && isLoginRequiredPath(request.nextUrl.pathname);
-  const nextOrLogin = () => loginRequired ? NextResponse.redirect(getUrl('/login')) : next();
+  const nextOrLogin = async () => loginRequired ? NextResponse.redirect(await getUrl('/login')) : next();
 
   if(isSessionlessPath(request.nextUrl.pathname)) {
     return next();
@@ -108,8 +108,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if(!result.success) {
-    const response = nextOrLogin();
-    deleteSessionCookies(response.cookies);
+    const response = await nextOrLogin();
+    await deleteSessionCookies(response.cookies);
 
     // update the FedCM login status, otherwise the browser shows a mismatch dialog the next time FedCM is used
     if(!isSetLoginPath(request.nextUrl.pathname)) {
@@ -123,8 +123,8 @@ export async function proxy(request: NextRequest) {
 
   // pages and server actions see these cookies in `cookies()`, route handlers still see the old ones.
   // `Set-Cookie`s of the app are sent after these, so they win (e.g. logout deleting the cookies)
-  response.cookies.set(accessCookie(result.accessToken));
-  response.cookies.set(authCookie(result.refreshToken.value, result.refreshToken.expires));
+  response.cookies.set(await accessCookie(result.accessToken));
+  response.cookies.set(await authCookie(result.refreshToken.value, result.refreshToken.expires));
 
   return response;
 }

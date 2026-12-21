@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getUrl } from '@/lib/url';
 
-export function GET() {
-  const providerPage = getUrl('/providers');
+export async function GET() {
+  const providerPage = await getUrl('/providers');
 
   return NextResponse.json({
     enroll: providerPage,

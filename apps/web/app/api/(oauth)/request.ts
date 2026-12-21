@@ -36,7 +36,7 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
         parsedParams.client_id = requestAuthorization.client.id;
       }
 
-      const url = getUrlFromRequest(request);
+      const url = await getUrlFromRequest(request);
 
       // handle request
       const response = await handler({

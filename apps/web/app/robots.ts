@@ -4,7 +4,7 @@ import { getUrl } from '@/lib/url';
 // `BASE_URL` is only available at runtime
 export const dynamic = 'force-dynamic';
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: '*',
@@ -14,6 +14,6 @@ export default function robots(): MetadataRoute.Robots {
         '/auth/',
       ]
     },
-    sitemap: getUrl('/sitemap.xml').toString(),
+    sitemap: (await getUrl('/sitemap.xml')).toString(),
   };
 }

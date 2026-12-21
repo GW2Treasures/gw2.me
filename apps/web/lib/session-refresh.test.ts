@@ -81,13 +81,13 @@ describe('refreshSession', () => {
     return result.success ? result.refreshToken.value : undefined;
   }
 
-  it('derives the next token deterministically and keeps the session id', () => {
-    const next = deriveNextSessionToken(current);
+  it('derives the next token deterministically and keeps the session id', async () => {
+    const next = await deriveNextSessionToken(current);
 
-    expect(next).toBe(deriveNextSessionToken(current));
+    expect(next).toBe(await deriveNextSessionToken(current));
     expect(next).not.toBe(current);
     expect(parseSessionToken(next)).toEqual({ sessionId, legacy: false });
-    expect(deriveNextSessionToken(next)).not.toBe(next);
+    expect(await deriveNextSessionToken(next)).not.toBe(next);
   });
 
   it('rejects malformed tokens without accessing the db', async () => {
@@ -107,7 +107,7 @@ describe('refreshSession', () => {
   it('sends the next token for the current token, but keeps the current token valid', async () => {
     const result = await refreshSession(current);
 
-    const next = deriveNextSessionToken(current);
+    const next = await deriveNextSessionToken(current);
     expect(result).toMatchObject({ success: true, refreshToken: { value: next, expires: getSessionExpiresAt(now) }});
     expect(row).toMatchObject({ refreshToken: hashSessionToken(current), nextRefreshToken: hashSessionToken(next), lastUsed: now });
 
@@ -132,7 +132,7 @@ describe('refreshSession', () => {
 
     const following = await refresh(next);
 
-    expect(following).toBe(deriveNextSessionToken(next));
+    expect(following).toBe(await deriveNextSessionToken(next));
     expect(row).toMatchObject({
       refreshToken: hashSessionToken(next),
       nextRefreshToken: hashSessionToken(following!),
@@ -147,14 +147,15 @@ describe('refreshSession', () => {
 
     // another request with the next token promotes it between reading and updating
     const parallel = structuredClone(row!);
+    const following = await deriveNextSessionToken(next);
     beforeUpdate = () => {
       Object.assign(row!, {
         refreshToken: parallel.nextRefreshToken,
-        nextRefreshToken: hashSessionToken(deriveNextSessionToken(next)), refreshTokenRotatedAt: new Date(),
+        nextRefreshToken: hashSessionToken(following), refreshTokenRotatedAt: new Date(),
       });
     };
 
-    await expect(refresh(next)).resolves.toBe(deriveNextSessionToken(next));
+    await expect(refresh(next)).resolves.toBe(following);
     expect(row).toMatchObject({ refreshToken: hashSessionToken(next) });
   });
 
@@ -163,7 +164,7 @@ describe('refreshSession', () => {
     advance(60);
 
     // a newer request promotes the next token while this request with the current token is in flight
-    const following = deriveNextSessionToken(next);
+    const following = await deriveNextSessionToken(next);
     beforeUpdate = () => {
       Object.assign(row!, {
         refreshToken: hashSessionToken(next), nextRefreshToken: hashSessionToken(following), refreshTokenRotatedAt: new Date(),
@@ -218,10 +219,11 @@ describe('refreshSession', () => {
     await refresh(next);
 
     // a parallel request promotes the token after next, so the previous token is now unknown
-    const following = deriveNextSessionToken(next);
+    const following = await deriveNextSessionToken(next);
+    const afterFollowing = await deriveNextSessionToken(following);
     beforeUpdate = () => {
       Object.assign(row!, {
-        refreshToken: hashSessionToken(following), nextRefreshToken: hashSessionToken(deriveNextSessionToken(following)),
+        refreshToken: hashSessionToken(following), nextRefreshToken: hashSessionToken(afterFollowing),
       });
     };
 
@@ -250,7 +252,7 @@ describe('refreshSession', () => {
 
       const next = await refresh(sessionId);
 
-      expect(next).toBe(deriveNextSessionToken(sessionId));
+      expect(next).toBe(await deriveNextSessionToken(sessionId));
       expect(row).toMatchObject({ refreshToken: hashSessionToken(sessionId), nextRefreshToken: hashSessionToken(next!), refreshTokenRotatedAt: now, lastUsed: now });
 
       // and rotates from there

@@ -35,11 +35,11 @@ type RedirectUrlSearchParams =
  * @param searchParams The additional searchParams to append to the url
  * @returns The modified url
  */
-export function createRedirectUrl(base: string | URL, searchParams: RedirectUrlSearchParams): URL {
+export async function createRedirectUrl(base: string | URL, searchParams: RedirectUrlSearchParams): Promise<URL> {
   const url = new URL(base);
 
   // always include issuer
-  const { origin: issuer } = getBaseUrl();
+  const { origin: issuer } = await getBaseUrl();
   url.searchParams.set('iss', issuer);
 
   Object.entries(searchParams)

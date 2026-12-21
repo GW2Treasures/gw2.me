@@ -3,7 +3,7 @@ import { FC } from 'react';
 import { DevLogin } from './dev-login';
 import { Notice } from '@gw2treasures/ui/components/Notice/Notice';
 import styles from './form.module.css';
-import { providers } from '@/app/auth/providers';
+import { getProviders } from '@/app/auth/providers';
 import { UserProviderType } from '@gw2me/database';
 import { Icon } from '@gw2treasures/ui';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
@@ -30,7 +30,7 @@ export const LoginForm: FC<LoginFormProps> = async ({ returnTo }) => {
     userId: prevUser?.id,
   };
 
-  const availableProviders = Object.fromEntries(Object.entries({ ...providers, [UserProviderType.passkey]: true }).map(
+  const availableProviders = Object.fromEntries(Object.entries({ ...await getProviders(), [UserProviderType.passkey]: true }).map(
     ([provider, config]) => [provider, config !== undefined && (!prevUser || prevUser.providers.some((p) => p.provider === provider))] as const
   )) as Record<UserProviderType, boolean>;
 
@@ -128,7 +128,7 @@ async function switchUser() {
   'use server';
 
   const cookieStore = await cookies();
-  deleteUserCookie(cookieStore);
+  await deleteUserCookie(cookieStore);
 
   revalidatePath('');
 }

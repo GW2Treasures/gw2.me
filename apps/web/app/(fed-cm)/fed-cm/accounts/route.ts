@@ -32,7 +32,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<IdentityPr
         name: user.name,
         username: user.name,
         email: user.defaultEmail?.email,
-        picture: getUrl(accountIcon.src),
+        picture: await getUrl(accountIcon.src),
         approved_clients: approvedClients.map(({ id }) => id),
       }]
     }, { headers: corsHeaders(request, fedCmCors) });

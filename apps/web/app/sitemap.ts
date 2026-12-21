@@ -4,8 +4,8 @@ import { getUrl } from '@/lib/url';
 // `BASE_URL` is only available at runtime
 export const dynamic = 'force-dynamic';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [
+export default function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const paths = [
     '/',
     '/login',
     '/discover',
@@ -24,5 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/dev/docs/libraries',
     '/legal',
     '/privacy',
-  ].map((path) => ({ url: getUrl(path).toString() }));
+  ];
+
+  return Promise.all(paths.map(async (path) => ({ url: (await getUrl(path)).toString() })));
 }

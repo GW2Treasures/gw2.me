@@ -36,7 +36,7 @@ export async function getRegistrationOptions(params: RegistrationParams): Promis
     ? await getCurrentUserForRegistration()
     : { name: params.username, webAuthnUserId: await generateUserID() };
 
-  const { rpID, rpName } = getRelyingParty();
+  const { rpID, rpName } = await getRelyingParty();
 
   const options = await generateRegistrationOptions({
     rpID,
@@ -64,7 +64,7 @@ export interface AuthenticationOptionsParams {
 }
 
 export async function getAuthenticationOptions({ ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<{ options: PublicKeyCredentialRequestOptionsJSON, challenge: string }> {
-  const { rpID } = getRelyingParty();
+  const { rpID } = await getRelyingParty();
 
   // if we know which user is trying to authenticate, we can limit the allowed credentials to their passkeys
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
@@ -87,7 +87,7 @@ export async function getAuthenticationOptions({ ignoreRememberedUser }: Authent
 }
 
 export async function submitRegistration(params: RegistrationParams & { returnTo?: string }, challengeJwt: string, registration: RegistrationResponseJSON) {
-  const { origin, rpID } = getRelyingParty();
+  const { origin, rpID } = await getRelyingParty();
   const { challenge, webAuthnUserId } = await verifyChallengeJwt(challengeJwt);
 
   const verification = await verifyRegistrationResponse({
@@ -180,7 +180,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
 
     const cookieStore = await cookies();
     cookieStore.set(await userCookie(userId));
-    deleteLoginErrorCookie(cookieStore);
+    await deleteLoginErrorCookie(cookieStore);
   }
 
   revalidatePath('/providers');
@@ -195,7 +195,7 @@ export type SubmitAuthenticationResult =
   | { success: false, reason: 'verification-failed' };
 
 export async function submitAuthentication(challengeJwt: string, authentication: AuthenticationResponseJSON, { ignoreRememberedUser }: AuthenticationOptionsParams = {}): Promise<SubmitAuthenticationResult> {
-  const { rpID, origin } = getRelyingParty();
+  const { rpID, origin } = await getRelyingParty();
   const rememberedUser = ignoreRememberedUser ? undefined : await getPreviousUser();
 
   // get the used passkey from db
@@ -261,7 +261,7 @@ export async function submitAuthentication(challengeJwt: string, authentication:
 
   const cookieStore = await cookies();
   cookieStore.set(await userCookie(passkey.userId));
-  deleteLoginErrorCookie(cookieStore);
+  await deleteLoginErrorCookie(cookieStore);
 
   // load all passkeys to signal known credentials to the browser
   const passkeys = await db.passkey.findMany({

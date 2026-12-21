@@ -1,9 +1,10 @@
 import { UserProviderType } from '@gw2me/database';
 import { ProviderConfig, getJsonIfOk } from './providers';
+import { env } from '@/lib/env';
 
-export function github(): ProviderConfig | undefined {
-  const client_id = process.env.GITHUB_CLIENT_ID;
-  const client_secret = process.env.GITHUB_CLIENT_SECRET;
+export async function github(): Promise<ProviderConfig | undefined> {
+  const client_id = await env('GITHUB_CLIENT_ID', { optional: true });
+  const client_secret = await env('GITHUB_CLIENT_SECRET', { optional: true });
 
   // make sure github is configured
   if(!client_id || !client_secret) {

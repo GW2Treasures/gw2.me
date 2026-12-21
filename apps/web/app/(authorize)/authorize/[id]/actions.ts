@@ -217,7 +217,7 @@ export async function authorizeInternal(
     case AuthorizationRequestType.OAuth2:
     case AuthorizationRequestType.OAuth2_PAR: {
       // create redirect url for app
-      const url = createRedirectUrl(authorizationRequest.data.redirect_uri, {
+      const url = await createRedirectUrl(authorizationRequest.data.redirect_uri, {
         state: authorizationRequest.data.state,
         code: authorization.token,
       });
@@ -244,7 +244,7 @@ export async function cancelAuthorization(id: string) {
       const data = authRequest.data;
 
       // create redirect url for app
-      const cancelUrl = createRedirectUrl(data.redirect_uri, {
+      const cancelUrl = await createRedirectUrl(data.redirect_uri, {
         state: data.state,
         error: OAuth2ErrorCode.access_denied,
         error_description: 'user canceled authorization',

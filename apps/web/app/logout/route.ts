@@ -27,15 +27,15 @@ export async function POST() {
   }
 
   // delete session cookies
-  deleteSessionCookies(cookieStore);
-  deleteLoginErrorCookie(cookieStore);
+  await deleteSessionCookies(cookieStore);
+  await deleteLoginErrorCookie(cookieStore);
 
   // set cookie to show logout notification
   cookieStore.set('logout', '1', { expires: expiresAt(5), httpOnly: true, path: '/login', secure: true });
 
   // redirect to login and show logout
   return NextResponse.redirect(
-    getUrl('/login'),
+    await getUrl('/login'),
     { headers: { 'Set-Login': 'logged-out' }}
   );
 }

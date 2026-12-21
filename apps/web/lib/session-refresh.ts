@@ -34,14 +34,14 @@ export type RefreshSessionResult =
  * This is deterministic, so every request with the same token gets the same next token,
  * and the next token can be sent again if a response got lost.
  */
-export function deriveNextSessionToken(token: string): string {
+export async function deriveNextSessionToken(token: string): Promise<string> {
   const sessionId = parseSessionToken(token)?.sessionId;
 
   if(!sessionId) {
     throw new Error('Invalid session token');
   }
 
-  return `${sessionId}.${createHmac('sha256', deriveKey('gw2me:session-refresh')).update(token).digest('base64url')}`;
+  return `${sessionId}.${createHmac('sha256', await deriveKey('gw2me:session-refresh')).update(token).digest('base64url')}`;
 }
 
 /**
@@ -97,7 +97,7 @@ async function tryRefreshSession(
     return { success: false };
   }
 
-  const nextToken = deriveNextSessionToken(token);
+  const nextToken = await deriveNextSessionToken(token);
   const nextHash = hashSessionToken(nextToken);
 
   // every successful refresh sends the token derived from the used token (the next token, or the current token for the previous token)

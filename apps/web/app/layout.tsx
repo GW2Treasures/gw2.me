@@ -75,9 +75,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   );
 }
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    metadataBase: getBaseUrl(),
+    metadataBase: await getBaseUrl(),
     applicationName: 'gw2.me',
     title: {
       template: '%s · gw2.me',

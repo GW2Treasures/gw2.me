@@ -76,8 +76,8 @@ async function deliverEmailVerificationMail(token: string, tokenHash: string) {
     select: { email: true, user: { select: { name: true }}}
   });
 
-  const verifyLink = getUrl(`/emails/verify?token=${token}`);
-  const profileLink = getUrl('/profile');
+  const verifyLink = await getUrl(`/emails/verify?token=${token}`);
+  const profileLink = await getUrl('/profile');
 
   try {
     await sendMail(
