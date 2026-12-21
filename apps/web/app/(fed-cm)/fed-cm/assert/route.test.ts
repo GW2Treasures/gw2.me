@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { dbMock } from '@/lib/database.mock';
 import { Scope } from '@gw2me/client';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { POST } from './route';
 
 vi.mock('next/server', async (importOriginal) => ({
@@ -73,5 +74,14 @@ describe('/fed-cm/assert', () => {
     expect(await response.json()).toStrictEqual({ token: 'code' });
     expect(dbMock.applicationGrant.upsert.mock.calls[0][0].update.scope).toStrictEqual([Scope.Identify]);
     expect(dbMock.authorization.create.mock.calls[0][0].data.scope).toStrictEqual([Scope.Identify]);
+  });
+
+  it('stores the FedCM marker as redirect_uri of the code', async () => {
+    dbMock.applicationGrant.findUnique.mockResolvedValue({ scope: [Scope.Identify], emailId: null, accounts: [] } as never);
+
+    const response = await POST(request({ scope: Scope.Identify }));
+
+    expect(response.status).toBe(200);
+    expect(dbMock.authorization.create.mock.calls[0][0].data.redirectUri).toBe(FEDCM_REDIRECT_URI_MARKER);
   });
 });

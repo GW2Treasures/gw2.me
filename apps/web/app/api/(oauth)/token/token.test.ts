@@ -1,4 +1,5 @@
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { assertPKCECodeChallenge, handleTokenRequest } from './token';
 import { dbMock } from '@/lib/database.mock';
 import { Account, Authorization, Client } from '@gw2me/database';
@@ -76,6 +77,11 @@ describe('/api/token', () => {
         await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/wrong' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
       });
 
+      it('Rejects code without redirect_uri', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: null });
+        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
+      });
+
       it('Requires code_verifier', async () => {
         dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, codeChallenge: 'challenge' });
         await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code_verifier missing');
@@ -95,6 +101,14 @@ describe('/api/token', () => {
       const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
       expect(response.access_token).toBeDefined();
       expect(response.refresh_token).toBeUndefined();
+    });
+
+    it('skips redirect_uri check for FedCM codes', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: FEDCM_REDIRECT_URI_MARKER });
+      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
+
+      const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/anything' }));
+      expect(response.access_token).toBeDefined();
     });
 
     it('returns refresh_token for confidential client', async () => {

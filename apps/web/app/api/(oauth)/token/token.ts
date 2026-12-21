@@ -8,6 +8,7 @@ import { ClientType, AuthorizationType, Prisma } from '@gw2me/database';
 import { createHash } from 'node:crypto';
 import { OAuth2RequestHandlerProps } from '../request';
 import { checkProof } from '@/lib/oauth/dpop';
+import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 
 // 7 days
 const ACCESS_TOKEN_EXPIRATION = 604800;
@@ -49,10 +50,10 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       assert(authorization, OAuth2ErrorCode.invalid_grant, 'Invalid code');
       assert(!isExpired(authorization.expiresAt), OAuth2ErrorCode.invalid_grant, 'code expired');
 
-      if(authorization.redirectUri !== null) {
-        // authorization.redirectUri is currently only `null` for FedCM
-        // TODO: maybe set to "fed-cm" or something instead?
-        assert(authorization.redirectUri === redirect_uri, OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
+      // verify the code is bound to this redirect_uri (RFC 6749 §4.1.3)
+      // codes issued through FedCM have no redirect_uri and use a marker instead
+      if(authorization.redirectUri !== FEDCM_REDIRECT_URI_MARKER) {
+        assert(authorization.redirectUri !== null && authorization.redirectUri === redirect_uri, OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
       }
 
       assertPKCECodeChallenge(authorization.codeChallenge, code_verifier);
