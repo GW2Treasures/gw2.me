@@ -31,6 +31,7 @@ const authorization: Authorization = {
 const request = (headers: Record<string, string> = {}) => new NextRequest('https://gw2.me/api/user', { headers });
 
 const challenges = (response: Response) => response.headers.get('WWW-Authenticate');
+const resourceMetadata = 'resource_metadata="https://gw2.me/.well-known/oauth-protected-resource"';
 
 describe('withAuthorization', () => {
   const handler = withAuthorization([Scope.Identify])(() => Promise.resolve(NextResponse.json({ ok: true })));
@@ -52,7 +53,7 @@ describe('withAuthorization', () => {
     const response = await handler(request(), {});
 
     expect(response.status).toBe(401);
-    expect(challenges(response)).toBe('Bearer, DPoP algs="ES256"');
+    expect(challenges(response)).toBe(`Bearer ${resourceMetadata}, DPoP algs="ES256", ${resourceMetadata}`);
     expect(await response.json()).not.toHaveProperty('error');
   });
 
@@ -65,7 +66,7 @@ describe('withAuthorization', () => {
     const response = await handler(request({ Authorization: 'Basic dGVzdDp0ZXN0' }), {});
 
     expect(response.status).toBe(401);
-    expect(challenges(response)).toBe('Bearer, DPoP algs="ES256"');
+    expect(challenges(response)).toBe(`Bearer ${resourceMetadata}, DPoP algs="ES256", ${resourceMetadata}`);
     expect(await response.json()).not.toHaveProperty('error');
   });
 
@@ -73,7 +74,7 @@ describe('withAuthorization', () => {
     const response = await handler(request({ Authorization: 'Bearer' }), {});
 
     expect(response.status).toBe(400);
-    expect(challenges(response)).toBe('Bearer error="invalid_request", error_description="Invalid authorization"');
+    expect(challenges(response)).toBe(`Bearer error="invalid_request", error_description="Invalid authorization", ${resourceMetadata}`);
   });
 
   it('returns 401 invalid_token for unknown or expired tokens', async () => {
@@ -81,7 +82,7 @@ describe('withAuthorization', () => {
     const response = await handler(request({ Authorization: 'Bearer unknown' }), {});
 
     expect(response.status).toBe(401);
-    expect(challenges(response)).toBe('Bearer error="invalid_token", error_description="Invalid or expired access token"');
+    expect(challenges(response)).toBe(`Bearer error="invalid_token", error_description="Invalid or expired access token", ${resourceMetadata}`);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_token });
   });
 
@@ -89,7 +90,7 @@ describe('withAuthorization', () => {
     const response = await emailHandler(request({ Authorization: 'Bearer token' }), {});
 
     expect(response.status).toBe(403);
-    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", scope="${Scope.Identify} ${Scope.Email}"`);
+    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", scope="${Scope.Identify} ${Scope.Email}", ${resourceMetadata}`);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.insufficient_scope });
   });
 
@@ -97,7 +98,7 @@ describe('withAuthorization', () => {
     const response = await oneOfHandler(request({ Authorization: 'Bearer token' }), {});
 
     expect(response.status).toBe(403);
-    expect(challenges(response)).toBe('Bearer error="insufficient_scope", error_description="Missing scopes to access this API"');
+    expect(challenges(response)).toBe(`Bearer error="insufficient_scope", error_description="Missing scopes to access this API", ${resourceMetadata}`);
   });
 
   it('returns 401 invalid_token if a bearer token is sent as DPoP', async () => {
@@ -123,7 +124,7 @@ describe('withAuthorization', () => {
       const response = await handler(request({ Authorization: 'DPoP token' }), {});
 
       expect(response.status).toBe(401);
-      expect(challenges(response)).toBe('DPoP algs="ES256", error="invalid_dpop_proof", error_description="Missing DPoP proof"');
+      expect(challenges(response)).toBe(`DPoP algs="ES256", error="invalid_dpop_proof", error_description="Missing DPoP proof", ${resourceMetadata}`);
     });
 
     it('returns 401 invalid_dpop_proof if the proof is invalid', async () => {
