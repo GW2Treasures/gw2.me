@@ -8,6 +8,9 @@ import { AuthorizationType } from '@gw2me/database';
 import { getBaseUrl } from '@/lib/url';
 
 export const POST = handleRequest(async ({ params, requestAuthorization }): Promise<IntrospectTokenResponse> => {
+  // the introspection endpoint requires client authentication (RFC 7662 §2.1)
+  assert(requestAuthorization.method !== 'none', OAuth2ErrorCode.invalid_client, { description: 'Client authentication required', httpStatus: 401 });
+
   const token = params['token'];
   assert(token, OAuth2ErrorCode.invalid_request, 'Missing token parameter');
 
