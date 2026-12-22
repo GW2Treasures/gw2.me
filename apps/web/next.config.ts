@@ -1,5 +1,8 @@
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { createServerInsertedMetadata } from 'next/dist/server/app-render/metadata-insertion/create-server-inserted-metadata';
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, '../../'),
@@ -14,6 +17,12 @@ const nextConfig: NextConfig = {
 
   experimental: {
     agentUpgrade: false,
+
+    // add `integrity` hashes to scripts, so the CSP does not need a per-request nonce (which requires rendering every page dynamically)
+    sri: { algorithm: 'sha256' },
+
+    // stream React instructions and the flight payload as data instead of inline scripts, so the CSP does not need `unsafe-inline`
+    externalBrowserRuntime: true,
   },
 
   // eslint-disable-next-line require-await
@@ -21,18 +30,64 @@ const nextConfig: NextConfig = {
     { source: '/dev/docs/register-app', destination: '/dev/docs/manage-apps', permanent: true },
   ],
 
-  // eslint-disable-next-line require-await
-  headers: async () => [
-    {
-      source: '/:path*',
-      headers: [
-        { key: 'X-Frame-Options', value: 'DENY' },
-        { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'Referrer-Policy', value: 'same-origin' },
-      ],
-    },
-  ],
 };
 
-export default nextConfig;
+export default async function config(phase: string): Promise<NextConfig> {
+  // the dev server renders additional inline scripts and needs eval
+  // (browsers ignore `unsafe-inline` if a hash is set, so only one of them is used)
+  const scriptSrc = phase === PHASE_DEVELOPMENT_SERVER
+    ? '\'unsafe-inline\' \'unsafe-eval\''
+    : await getNextReinsertIconScriptHash();
+
+  // static policy: there are no inline scripts (`experimental.externalBrowserRuntime`) and scripts have `integrity` (`experimental.sri`).
+  // `form-action` is not set, because server actions redirect to login providers and to the redirect_uri of OAuth clients,
+  // and browsers apply `form-action` to redirects after a form submission (forms are submitted natively before hydration).
+  const contentSecurityPolicy = [
+    'default-src \'self\'',
+    `script-src 'self' ${scriptSrc}`,
+    'style-src \'self\' \'unsafe-inline\'',
+    'img-src \'self\' render.guildwars2.com gravatar.com',
+    'font-src \'self\'',
+    'connect-src \'self\'',
+    'object-src \'none\'',
+    'base-uri \'self\'',
+    'frame-ancestors \'none\'',
+    'upgrade-insecure-requests',
+  ].join('; ');
+
+  return {
+    ...nextConfig,
+
+    // eslint-disable-next-line require-await
+    headers: async () => [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'same-origin' },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Returns the CSP hash (`'sha256-…'`) of the only inline script Next.js still renders: when metadata is streamed into `<body>`,
+ * it moves icons back to `<head>`.
+ *
+ * The script is rendered with Next.js' own `createServerInsertedMetadata`, so the hash always matches the installed version.
+ * Throws if the script can't be extracted, so the build fails if Next.js changes it.
+ */
+async function getNextReinsertIconScriptHash(): Promise<string> {
+  const html = await createServerInsertedMetadata(undefined)();
+  const script = html.match(/^<script>(.*)<\/script>$/s)?.[1];
+
+  if(script === undefined) {
+    throw new Error(`Could not extract the inline icon script of Next.js to calculate its CSP hash: ${html}`);
+  }
+
+  return `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+}
