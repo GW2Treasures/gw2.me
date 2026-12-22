@@ -67,20 +67,31 @@ export namespace IntrospectTokenResponse {
       active: true,
       scope: string,
       client_id: string,
+      /** The id of the user the token was issued for (only included if the token has the `identify` scope) */
+      sub?: string,
+      /** The issuer of the token */
+      iss: string,
       exp?: number,
     }
 
+    /** Active bearer access token */
     export interface Bearer extends Common {
       token_type: 'Bearer',
     }
 
+    /** Active DPoP-bound access token */
     export interface DPoP extends Common {
       token_type: 'DPoP',
       cnf: { jkt: string },
     }
+
+    /** Active refresh token (has no `token_type`, as it is not an access token) */
+    export interface RefreshToken extends Common {
+      token_type?: undefined,
+    }
   }
 
-  export type Active = Active.Bearer | Active.DPoP;
+  export type Active = Active.Bearer | Active.DPoP | Active.RefreshToken;
 }
 
 export type IntrospectTokenResponse =
