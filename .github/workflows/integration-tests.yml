@@ -1,0 +1,131 @@
+name: Integration tests
+
+# runs https://github.com/GW2Treasures/gw2.me-integration against the gw2.me images of a CI run
+# the results are posted as a PR comment, failed tests are only a warning
+
+on:
+  workflow_call:
+    inputs:
+      image_version:
+        description: Tag of the gw2.me images (e.g. ci-run-123)
+        required: true
+        type: string
+    secrets:
+      APP_CLIENT_ID:
+        description: "Client ID of a GitHub App with `actions: write` for gw2.me-integration"
+        required: true
+      APP_PRIVATE_KEY:
+        description: Private key of that GitHub App
+        required: true
+
+env:
+  IMAGE_VERSION: ${{ inputs.image_version }}
+
+jobs:
+  integration:
+    name: gw2.me-integration
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      pull-requests: write
+    steps:
+    - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      id: token
+      with:
+        client-id: ${{ secrets.APP_CLIENT_ID }}
+        private-key: ${{ secrets.APP_PRIVATE_KEY }}
+        owner: GW2Treasures
+        repositories: gw2.me-integration
+        permission-actions: write
+    - name: Start integration tests
+      id: start
+      env:
+        GH_TOKEN: ${{ steps.token.outputs.token }}
+        REPO: GW2Treasures/gw2.me-integration
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        run=$(gh api "repos/$REPO/actions/workflows/integration.yml/dispatches" \
+          -f ref=main \
+          -f "inputs[image_version]=$IMAGE_VERSION" \
+          -F return_run_details=true \
+          --jq '"\(.workflow_run_id) \(.html_url)"')
+        read -r run_id run_url <<< "$run"
+        echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+        echo "run-url=$run_url" >> "$GITHUB_OUTPUT"
+        echo "Integration run: $run_url" >> "$GITHUB_STEP_SUMMARY"
+
+        {
+          echo '<!-- gw2.me-integration -->'
+          echo '### 🔵 Integration Tests'
+          echo
+          echo "Waiting for [integration test results]($run_url) for $HEAD_SHA (images \`$IMAGE_VERSION\`)"
+        } > "$RUNNER_TEMP/integration-comment.md"
+    - name: Find comment
+      uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+      id: find-comment
+      with:
+        issue-number: ${{ github.event.pull_request.number }}
+        comment-author: 'github-actions[bot]'
+        body-includes: '<!-- gw2.me-integration -->'
+    - name: Comment start
+      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      id: comment
+      with:
+        comment-id: ${{ steps.find-comment.outputs.comment-id }}
+        issue-number: ${{ github.event.pull_request.number }}
+        edit-mode: replace
+        body-path: ${{ runner.temp }}/integration-comment.md
+    - name: Wait for integration tests
+      id: integration
+      env:
+        GH_TOKEN: ${{ steps.token.outputs.token }}
+        REPO: GW2Treasures/gw2.me-integration
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        RUN_ID: ${{ steps.start.outputs.run-id }}
+        RUN_URL: ${{ steps.start.outputs.run-url }}
+      run: |
+        # poll instead of `gh run watch`, which fails if the jobs of the new run are not available yet
+        until [ "$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .status || true)" = completed ]; do
+          sleep 30
+        done
+        conclusion=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .conclusion)
+        echo "conclusion=$conclusion" >> "$GITHUB_OUTPUT"
+
+        # one row per adapter
+        icon='{"success": "🟢", "failure": "🔴"}[.conclusion] // "🟡"'
+        {
+          echo '<!-- gw2.me-integration -->'
+          echo "### $(jq -rn --arg conclusion "$conclusion" "{conclusion: \$conclusion} | $icon") Integration Tests"
+          echo
+          echo "[Integration test results]($RUN_URL) for $HEAD_SHA (images \`$IMAGE_VERSION\`): $conclusion"
+          echo
+          echo '| Adapter | Result |'
+          echo '|---|---|'
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq ".jobs[] | select(.name | startswith(\"Test / \"))
+            | \"| [\(.name | ltrimstr(\"Test / \"))](\(.html_url)) | \($icon) \(.conclusion) |\""
+        } > "$RUNNER_TEMP/integration-comment.md"
+        cat "$RUNNER_TEMP/integration-comment.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Comment results
+      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      with:
+        comment-id: ${{ steps.comment.outputs.comment-id }}
+        edit-mode: replace
+        body-path: ${{ runner.temp }}/integration-comment.md
+    # don't leave the comment at "waiting" if this job fails or times out while waiting
+    - name: Comment error
+      if: (failure() || cancelled()) && steps.comment.outputs.comment-id
+      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      with:
+        comment-id: ${{ steps.comment.outputs.comment-id }}
+        edit-mode: replace
+        body: |
+          <!-- gw2.me-integration -->
+          ### ⚠️ Integration Tests
+
+          Couldn't get the [integration test results](${{ steps.start.outputs.run-url }}) for ${{ github.event.pull_request.head.sha }}, see the [CI job](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+    # failed integration tests don't fail this job, because they can be expected (e.g. a known bug in an adapter)
+    - name: Check result
+      if: steps.integration.outputs.conclusion != 'success'
+      run: echo "::warning title=Integration tests::Integration tests failed ($CONCLUSION), see the PR comment"
+      env:
+        CONCLUSION: ${{ steps.integration.outputs.conclusion }}
