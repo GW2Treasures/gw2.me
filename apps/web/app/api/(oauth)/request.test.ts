@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { dbMock } from '@/lib/database.mock';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { Client, ClientType } from '@gw2me/database';
-import { handleRequest } from './request';
+import { handleRequest, OAuth2Response } from './request';
 
 vi.mock('next/server', async (importOriginal) => ({
   ...await importOriginal<typeof import('next/server')>(),
@@ -36,6 +36,14 @@ describe('handleRequest', () => {
     const response = await ok(request({ client_id: client.id }));
 
     expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ ok: true });
+  });
+
+  it('uses status of OAuth2Response', async () => {
+    dbMock.client.findUnique.mockResolvedValue(client);
+    const response = await handleRequest(() => new OAuth2Response({ ok: true }, 201))(request({ client_id: client.id }));
+
+    expect(response.status).toBe(201);
     expect(await response.json()).toStrictEqual({ ok: true });
   });
 

@@ -5,9 +5,9 @@ import { type PushedAuthorizationRequestResponse } from '@gw2me/client';
 import { AuthorizationRequestType } from '@gw2me/database';
 import { AuthorizationRequestExpiration, createAuthorizationRequest } from '@/app/(authorize)/authorize/helper';
 import { validateRequest } from '@/app/(authorize)/oauth2/authorize/validate';
-import { OAuth2RequestHandlerProps } from '../../../api/(oauth)/request';
+import { OAuth2RequestHandlerProps, OAuth2Response } from '../../../api/(oauth)/request';
 
-export async function handleParRequest({ params, requestAuthorization, headers, url }: OAuth2RequestHandlerProps): Promise<PushedAuthorizationRequestResponse> {
+export async function handleParRequest({ params, requestAuthorization, headers, url }: OAuth2RequestHandlerProps): Promise<OAuth2Response<PushedAuthorizationRequestResponse>> {
   // get client_id from params
   const client_id = params.client_id;
   assert(client_id, OAuth2ErrorCode.invalid_request, 'Missing client_id');
@@ -42,8 +42,9 @@ export async function handleParRequest({ params, requestAuthorization, headers, 
   // create authorization request
   const authorizationRequest = await createAuthorizationRequest(AuthorizationRequestType.OAuth2_PAR, request);
 
-  return {
+  // RFC 9126 §2.2: successful PAR responses MUST use 201 Created
+  return new OAuth2Response({
     request_uri: `urn:ietf:params:oauth:request_uri:${authorizationRequest.id}`,
     expires_in: AuthorizationRequestExpiration[authorizationRequest.type]
-  };
+  }, 201);
 }
