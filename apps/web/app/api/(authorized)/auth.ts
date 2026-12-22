@@ -2,7 +2,7 @@ import { corsHeaders } from '@/lib/cors-header';
 import { database } from '@/lib/database';
 import { checkProof, supportedDPoPAlgorithms } from '@/lib/oauth/dpop';
 import { getOAuth2ErrorStatus, OAuth2AuthorizationError, OAuth2Error, OAuth2ErrorCode, OAuth2MissingAuthorizationError } from '@/lib/oauth/error';
-import { getUrlFromRequest } from '@/lib/url';
+import { getUrl, getUrlFromRequest } from '@/lib/url';
 import { Scope } from '@gw2me/client';
 import { Authorization, AuthorizationType } from '@gw2me/database';
 import { unstable_rethrow as rethrow } from 'next/navigation';
@@ -108,7 +108,7 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
         console.error(error);
 
         // create response
-        const response = errorToResponse(error);
+        const response = errorToResponse(error, await getUrl('/.well-known/oauth-protected-resource'));
 
         // add headers
         for(const [name, value] of Object.entries(responseHeaders(request))) {
@@ -143,15 +143,18 @@ function requiredScopes(condition: undefined | Scope[] | { every?: Scope[], oneO
 /**
  * Converts an error to a response of a protected resource.
  *
+ * Challenges include the URL of the protected resource metadata (`resource_metadata`) so clients can discover the authorization server.
+ *
  * @see https://datatracker.ietf.org/doc/html/rfc6750#section-3
  * @see https://datatracker.ietf.org/doc/html/rfc9449#section-7.1
+ * @see https://datatracker.ietf.org/doc/html/rfc9728#section-5.1
  */
-export function errorToResponse(error: unknown): NextResponse {
+export function errorToResponse(error: unknown, resourceMetadata: URL): NextResponse {
   if(error instanceof OAuth2MissingAuthorizationError) {
     // no error code if the request did not include credentials (RFC 6750 §3.1)
     return NextResponse.json(
       { error_description: error.message },
-      { status: 401, headers: challenges(['Bearer', 'DPoP'], []) }
+      { status: 401, headers: challenges(['Bearer', 'DPoP'], [['resource_metadata', resourceMetadata.toString()]]) }
     );
   }
 
@@ -162,6 +165,7 @@ export function errorToResponse(error: unknown): NextResponse {
       ['error', error.code],
       ['error_description', error.description],
       ['scope', error.scope],
+      ['resource_metadata', resourceMetadata.toString()],
     ];
 
     return NextResponse.json(
