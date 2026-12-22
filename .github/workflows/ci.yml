@@ -133,6 +133,20 @@ jobs:
     - run: kubectl logs -l app.kubernetes.io/part-of=gw2me -n gw2me --all-containers --ignore-errors
       if: failure() || runner.debug == '1'
 
+  # only for PRs with the label `run-integration-tests` (set the label before pushing, or re-run CI afterwards)
+  test-integration:
+    name: Test / Integration
+    needs: docker
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-integration-tests')
+    uses: ./.github/workflows/integration-tests.yml
+    permissions:
+      pull-requests: write
+    with:
+      image_version: ci-run-${{ github.run_id }}
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.GW2T_RELEASE_APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.GW2T_RELEASE_APP_PRIVATE_KEY }}
+
   test-unit:
     name: Test / Unit
     runs-on: ubuntu-26.04
@@ -151,12 +165,13 @@ jobs:
 
   success:
     name: Success
-    needs: [build-node, lint, test-compose, test-kubernetes, test-unit]
+    # docker is listed, because a failed docker job only skips the jobs depending on it
+    needs: [build-node, lint, docker, test-compose, test-kubernetes, test-integration, test-unit]
     runs-on: ubuntu-26.04
     if: always()
     permissions: {}
     steps:
-    - run: jq --exit-status 'all(.result == "success")' <<< '${{ toJson(needs) }}'
+    - run: jq --exit-status 'all(.result == "success" or .result == "skipped")' <<< '${{ toJson(needs) }}'
     - run: exit 0
 
 
