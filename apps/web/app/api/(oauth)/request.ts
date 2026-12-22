@@ -13,7 +13,12 @@ export interface OAuth2RequestHandlerProps {
   url: URL,
 }
 
-export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => T) {
+/** Return from an OAuth2 request handler to respond with a status other than 200 */
+export class OAuth2Response<T> {
+  constructor(readonly body: T, readonly status = 200) {}
+}
+
+export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => T | OAuth2Response<T> | Promise<T | OAuth2Response<T>>) {
   return async (request: NextRequest) => {
     try {
       // ensure request is using application/x-www-form-urlencoded
@@ -39,7 +44,7 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       const url = await getUrlFromRequest(request);
 
       // handle request
-      const response = await handler({
+      const result = await handler({
         headers: request.headers,
         params: parsedParams,
         requestAuthorization,
@@ -47,7 +52,8 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       });
 
       // return response as JSON
-      return NextResponse.json(response, { headers: responseHeaders(request) });
+      const { body, status } = result instanceof OAuth2Response ? result : new OAuth2Response(result);
+      return NextResponse.json(body, { status, headers: responseHeaders(request) });
     } catch (error) {
       console.error(error);
 
