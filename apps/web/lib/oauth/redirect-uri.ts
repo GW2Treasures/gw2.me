@@ -7,6 +7,9 @@ const uriPattern = /^[a-z][a-z0-9+.-]*:(?:[a-z0-9\-._~:/?#[\]@!$&'()*+,;=]|%[0-9
 /** Matches the port of loopback IPs. Has to be followed by the path, query or end, so userinfo (`127.0.0.1:80@example.com`) is not matched */
 const loopbackPortPattern = /^(https?:\/\/(?:127\.0\.0\.1|\[::1\])):\d+(?=[/?]|$)/;
 
+/** Schemes that are handled by the browser itself and could be used to execute code or access local data */
+const blockedSchemes = ['javascript:', 'vbscript:', 'data:', 'blob:', 'file:', 'filesystem:', 'about:'];
+
 /** `localhost` and all subdomains are reserved for loopback (RFC 6761 §6.3) */
 function isLoopbackHostname(hostname: string): boolean {
   return ['127.0.0.1', '[::1]', 'localhost'].includes(hostname) || hostname.endsWith('.localhost');
@@ -17,7 +20,7 @@ function isLoopbackHostname(hostname: string): boolean {
  *
  * - Has to be an absolute URI without fragment (RFC 6749 §3.1.2)
  * - `http` is only allowed for loopback redirects (RFC 9700 §2.6, RFC 8252 §8.3)
- * - Private-use URI schemes have to contain a period (RFC 8252 §8.4), this also rejects schemes like `javascript:` and `data:`
+ * - Schemes handled by the browser itself (like `javascript:` and `data:`) are rejected
  *
  * @throws OAuth2Error if the URI is not allowed
  */
@@ -33,7 +36,7 @@ export function assertValidRedirectUri(redirectUri: string): URL {
     assert(/^https?:\/\/[^/]/i.test(redirectUri), OAuth2ErrorCode.invalid_request, 'invalid redirect_uri');
     assert(url.protocol === 'https:' || isLoopbackHostname(url.hostname), OAuth2ErrorCode.invalid_request, 'redirect_uri must use https');
   } else {
-    assert(url.protocol.includes('.'), OAuth2ErrorCode.invalid_request, 'redirect_uri uses an unsupported scheme');
+    fail(blockedSchemes.includes(url.protocol), OAuth2ErrorCode.invalid_request, 'redirect_uri uses an unsupported scheme');
   }
 
   return url;

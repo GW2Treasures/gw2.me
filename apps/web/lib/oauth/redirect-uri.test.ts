@@ -12,6 +12,7 @@ describe('assertValidRedirectUri', () => {
     'http://app.localhost:4001/callback',
     'com.example.app:/callback',
     'com.example.app://callback',
+    'myapp://callback',
   ])('accepts %s', (uri) => {
     expect(() => assertValidRedirectUri(uri)).not.toThrow();
   });
@@ -35,8 +36,10 @@ describe('assertValidRedirectUri', () => {
     'http://examplelocalhost/callback',
     'http://127.0.0.1@example.com/callback',
     'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    'vbscript:msgbox(1)',
     'data:text/html,foo',
-    'myapp://callback',
+    'file:///etc/passwd',
   ])('rejects %j', (uri) => {
     expect(() => assertValidRedirectUri(uri)).toThrow(OAuth2Error);
   });
