@@ -31,7 +31,9 @@ export function handleRequest<T>(handler: (props: OAuth2RequestHandlerProps) => 
       const params = await request.formData().catch(() => {
         throw new OAuth2Error(OAuth2ErrorCode.invalid_request, { description: 'Could not parse request body' });
       });
-      const parsedParams = Object.fromEntries(Array.from(params.entries()).filter(([, value]) => typeof value === 'string')) as Record<string, string | undefined>;
+
+      // parameters without a value must be treated as if they were omitted (RFC 6749 §3.2)
+      const parsedParams = Object.fromEntries(Array.from(params.entries()).filter(([, value]) => typeof value === 'string' && value !== '')) as Record<string, string | undefined>;
 
       // authorize client
       const requestAuthorization = await getRequestAuthorization(request.headers, parsedParams);
