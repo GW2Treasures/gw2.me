@@ -47,7 +47,7 @@ export default function DevDocsAccessTokensPage() {
           <tr>
             <td><Code inline>redirect_uri</Code></td>
             <td><Code inline borderless>URL</Code></td>
-            <td>The URL the user will be redirected back to after authorization. Must exactly match a URL configured in your application settings, only the port of loopback IPs (<Code inline>127.0.0.1</Code> and <Code inline>[::1]</Code>) can vary. Must use <Code inline>https</Code> (<Code inline>http</Code> is only allowed for loopback IPs, <Code inline>localhost</Code> and <Code inline>*.localhost</Code>) or a private-use scheme (for example <Code inline>com.example.app:/callback</Code>), and must not include a fragment.</td>
+            <td>The URL the user will be redirected back to after authorization. Must exactly match a URL configured in your application settings, only the port of loopback IPs (<Code inline>127.0.0.1</Code> and <Code inline>[::1]</Code>) can vary. Must use <Code inline>https</Code> (<Code inline>http</Code> is only allowed for loopback IPs, <Code inline>localhost</Code> and <Code inline>*.localhost</Code>) or a private-use scheme containing a period (for example <Code inline>com.example.app:/callback</Code>), and must not include a fragment.</td>
           </tr>
           <tr>
             <td><Code inline>client_id</Code></td>

@@ -43,6 +43,21 @@ export function assertValidRedirectUri(redirectUri: string): URL {
 }
 
 /**
+ * Private-use URI schemes have to be based on a reverse domain name, so they contain a period (RFC 8252 §7.1, §8.4).
+ *
+ * Some existing clients still use schemes without a period, so this is only checked for newly registered redirect URIs for now.
+ *
+ * @throws OAuth2Error if the URI uses a private-use scheme without a period
+ */
+export function assertReverseDomainNameScheme(url: URL): void {
+  if(url.protocol === 'https:' || url.protocol === 'http:') {
+    return;
+  }
+
+  assert(url.protocol.includes('.'), OAuth2ErrorCode.invalid_request, 'private-use URI schemes must be based on a reverse domain name (for example com.example.app:/callback)');
+}
+
+/**
  * Remove the port of loopback IP redirect URIs, because native apps can use any port (RFC 8252 §7.3).
  * All other URIs are returned unmodified.
  */
