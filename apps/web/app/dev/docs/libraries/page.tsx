@@ -5,6 +5,24 @@ import styles from '../layout.module.css';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { ExternalLink } from '@gw2treasures/ui/components/Link/ExternalLink';
 
+const testedLibraries = [
+  { language: '.NET', name: 'ASP.NET Core OAuth', href: 'https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.oauth', description: 'Built-in authentication handler of ASP.NET Core.' },
+  { language: '.NET', name: 'OpenIddict Client', href: 'https://documentation.openiddict.com/', description: 'OpenID Connect client for ASP.NET Core.' },
+  { language: 'Go', name: 'golang.org/x/oauth2', href: 'https://pkg.go.dev/golang.org/x/oauth2', description: 'Client package maintained by the Go team.' },
+  { language: 'Java', name: 'Spring Security OAuth2 Client', href: 'https://docs.spring.io/spring-security/reference/servlet/oauth2/client/index.html', description: 'Login with Spring Security for Spring Boot applications.' },
+  { language: 'JavaScript/TypeScript', name: 'Auth.js', href: 'https://authjs.dev/', description: 'Authentication for Next.js (NextAuth.js) and other web frameworks.' },
+  { language: 'JavaScript/TypeScript', name: 'Better Auth', href: 'https://better-auth.com/', description: 'Authentication framework for TypeScript, using the Generic OAuth plugin.' },
+  { language: 'JavaScript/TypeScript', name: 'oauth4webapi', href: 'https://github.com/panva/oauth4webapi', description: 'Low-level client for all JavaScript runtimes.' },
+  { language: 'JavaScript/TypeScript', name: 'openid-client', href: 'https://github.com/panva/openid-client', description: 'OpenID Connect client for all JavaScript runtimes.' },
+  { language: 'JavaScript/TypeScript', name: 'passport-oauth2', href: 'https://www.passportjs.org/packages/passport-oauth2/', description: 'Strategy for Passport (Express).' },
+  { language: 'PHP', name: 'league/oauth2-client', href: 'https://oauth2-client.thephpleague.com/', description: 'Client library by The PHP League.' },
+  { language: 'Python', name: 'Authlib', href: 'https://authlib.org/', description: 'OpenID Connect library, supporting Flask, Django and more.' },
+  { language: 'Python', name: 'Requests-OAuthlib', href: 'https://requests-oauthlib.readthedocs.io/', description: 'Extension for the Requests HTTP library.' },
+  { language: 'Ruby', name: 'oauth2', href: 'https://github.com/ruby-oauth/oauth2', description: 'Client library for Ruby.' },
+  { language: 'Ruby', name: 'omniauth-oauth2', href: 'https://github.com/omniauth/omniauth-oauth2', description: 'Strategy for OmniAuth (Rails, Sinatra).' },
+  { language: 'Rust', name: 'oauth2', href: 'https://docs.rs/oauth2', description: 'Strongly typed client library for Rust.' },
+];
+
 export default function DevDocsScopePage() {
   return (
     <PageLayout className={styles.layout}>
@@ -27,6 +45,31 @@ export default function DevDocsScopePage() {
           </tr>
         </tbody>
       </Table>
+
+      <Headline id="tested-libraries">Tested OAuth 2.0 libraries</Headline>
+
+      <p>gw2.me is tested daily against common OAuth 2.0 client libraries to ensure compatibility. The tests are available in the <ExternalLink href="https://github.com/GW2Treasures/gw2.me-integration">GW2Treasures/gw2.me-integration</ExternalLink> repository.</p>
+
+      <Table>
+        <thead>
+          <tr>
+            <Table.HeaderCell small>Language</Table.HeaderCell>
+            <Table.HeaderCell>Library</Table.HeaderCell>
+            <Table.HeaderCell>Description</Table.HeaderCell>
+          </tr>
+        </thead>
+        <tbody>
+          {testedLibraries.map((library) => (
+            <tr key={`${library.language}-${library.name}`}>
+              <th>{library.language}</th>
+              <td><ExternalLink href={library.href}>{library.name}</ExternalLink></td>
+              <td>{library.description}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+
+      <p>If you are using a different library and run into problems, or want it to be tested as well, please open an issue or create a Pull Request in the <ExternalLink href="https://github.com/GW2Treasures/gw2.me-integration">integration repository</ExternalLink>.</p>
 
       <Headline id="examples">Example projects</Headline>
 
