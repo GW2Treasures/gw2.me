@@ -2,6 +2,8 @@
 
 import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
+import { OAuth2Error } from '@/lib/oauth/error';
+import { assertValidRedirectUri, stripLoopbackPort } from '@/lib/oauth/redirect-uri';
 import { getSession } from '@/lib/session';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { revalidatePath } from 'next/cache';
@@ -49,17 +51,13 @@ export async function editOAuth2Client(applicationId: string, clientId: string, 
       .map((url) => url.trim())
       .filter((url) => url !== '')
       .map((url) => {
-        const u = new URL(url);
+        assertValidRedirectUri(url);
 
-        // ignore port for loopback ips (see https://datatracker.ietf.org/doc/html/rfc8252#section-7.3)
-        if(u.hostname === '127.0.0.1' || u.hostname === '[::1]') {
-          u.port = '';
-        }
-
-        return u.toString();
+        // store the url as entered, because it is compared without normalization
+        return stripLoopbackPort(url);
       });
-  } catch {
-    return { error: 'Invalid callback URLs' };
+  } catch(error) {
+    return { error: `Invalid redirect URLs${error instanceof OAuth2Error ? `: ${error.description}` : ''}` };
   }
 
   revalidatePath(`/dev/applications/${applicationId}/clients`);

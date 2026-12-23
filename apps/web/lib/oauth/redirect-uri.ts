@@ -1,0 +1,55 @@
+import { assert, fail, tryOrFail } from './assert';
+import { OAuth2ErrorCode } from './error';
+
+/** Characters allowed in an URI (RFC 3986 §2), `new URL()` is more lenient and for example removes whitespace or converts `\` to `/` */
+const uriPattern = /^[a-z][a-z0-9+.-]*:(?:[a-z0-9\-._~:/?#[\]@!$&'()*+,;=]|%[0-9a-f]{2})+$/i;
+
+/** Matches the port of loopback IPs. Has to be followed by the path, query or end, so userinfo (`127.0.0.1:80@example.com`) is not matched */
+const loopbackPortPattern = /^(https?:\/\/(?:127\.0\.0\.1|\[::1\])):\d+(?=[/?]|$)/;
+
+const loopbackHostnames = ['127.0.0.1', '[::1]', 'localhost'];
+
+/**
+ * Verifies that the URI is allowed to be used as `redirect_uri`, regardless of it being registered.
+ *
+ * - Has to be an absolute URI without fragment (RFC 6749 §3.1.2)
+ * - `http` is only allowed for loopback redirects (RFC 9700 §2.6, RFC 8252 §8.3)
+ * - Private-use URI schemes have to contain a period (RFC 8252 §8.4), this also rejects schemes like `javascript:` and `data:`
+ *
+ * @throws OAuth2Error if the URI is not allowed
+ */
+export function assertValidRedirectUri(redirectUri: string): URL {
+  assert(uriPattern.test(redirectUri), OAuth2ErrorCode.invalid_request, 'invalid redirect_uri');
+  const url = tryOrFail(() => new URL(redirectUri), OAuth2ErrorCode.invalid_request, 'invalid redirect_uri');
+
+  // `url.hash` is also empty for empty fragments, which are not allowed either
+  fail(redirectUri.includes('#'), OAuth2ErrorCode.invalid_request, 'redirect_uri must not include a fragment');
+
+  if(url.protocol === 'https:' || url.protocol === 'http:') {
+    // `new URL()` also accepts `https:example.com` and `https:///example.com`
+    assert(/^https?:\/\/[^/]/i.test(redirectUri), OAuth2ErrorCode.invalid_request, 'invalid redirect_uri');
+    assert(url.protocol === 'https:' || loopbackHostnames.includes(url.hostname), OAuth2ErrorCode.invalid_request, 'redirect_uri must use https');
+  } else {
+    assert(url.protocol.includes('.'), OAuth2ErrorCode.invalid_request, 'redirect_uri uses an unsupported scheme');
+  }
+
+  return url;
+}
+
+/**
+ * Remove the port of loopback IP redirect URIs, because native apps can use any port (RFC 8252 §7.3).
+ * All other URIs are returned unmodified.
+ */
+export function stripLoopbackPort(redirectUri: string): string {
+  return redirectUri.replace(loopbackPortPattern, '$1');
+}
+
+/**
+ * Check if the `redirect_uri` is registered using simple string comparison without any normalization (RFC 9700 §4.1.3, RFC 3986 §6.2.1).
+ * Only the port of loopback IPs is ignored.
+ */
+export function isRegisteredRedirectUri(redirectUri: string, registeredUris: string[]): boolean {
+  const expected = stripLoopbackPort(redirectUri);
+
+  return registeredUris.some((registered) => stripLoopbackPort(registered) === expected);
+}

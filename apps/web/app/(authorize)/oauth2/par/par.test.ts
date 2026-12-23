@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { dbMock } from '@/lib/database.mock';
@@ -7,6 +7,8 @@ import { Client, ClientType } from '@gw2me/database';
 import { Scope } from '@gw2me/client';
 import { OAuth2RequestHandlerProps } from '@/app/api/(oauth)/request';
 import { handleParRequest } from './par';
+
+vi.mock('@/lib/session', () => ({ getSession: vi.fn(() => Promise.resolve(undefined)) }));
 
 const client: Client = {
   id: 'test',
@@ -54,6 +56,38 @@ describe('PAR', () => {
   it('returns invalid_request for unregistered redirect_uri', () =>
     expect(handleParRequest(request({ redirect_uri: 'https://evil.example/callback' })))
       .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'unregistered redirect_uri'));
+});
+
+describe('PAR redirect_uri of confidential clients', () => {
+  const confidentialClient: Client = { ...client, type: ClientType.Confidential, callbackUrls: ['com.example.app:/callback'] };
+
+  const confidentialRequest = (redirect_uri: string): OAuth2RequestHandlerProps => ({
+    ...request({ redirect_uri }),
+    requestAuthorization: { method: 'client_secret_post', client: confidentialClient, client_id: client.id, client_secret: 'secret' },
+  });
+
+  beforeEach(() => {
+    dbMock.client.findUnique.mockResolvedValue({ ...confidentialClient, application: {}} as never);
+    dbMock.authorizationRequest.create.mockResolvedValue({ id: 'request-id', type: 'OAuth2_PAR' } as never);
+  });
+
+  it.each([
+    'https://unregistered.example/callback?foo=bar',
+    'http://localhost:4001/callback',
+    'com.example.app:/callback',
+  ])('accepts %s', (redirect_uri) =>
+    expect(handleParRequest(confidentialRequest(redirect_uri))).resolves.toMatchObject({ status: 201 }));
+
+  it.each([
+    ['http://example.com/callback', 'redirect_uri must use https'],
+    ['https://example.com/callback#fragment', 'redirect_uri must not include a fragment'],
+    ['javascript:alert(1)', 'redirect_uri uses an unsupported scheme'],
+    ['/callback', 'invalid redirect_uri'],
+    ['com.example.other:/callback', 'unregistered redirect_uri'],
+  ])('rejects %s', async (redirect_uri, description) => {
+    await expect(handleParRequest(confidentialRequest(redirect_uri))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, description);
+    expect(dbMock.authorizationRequest.create).not.toHaveBeenCalled();
+  });
 });
 
 describe('PAR with DPoP', () => {

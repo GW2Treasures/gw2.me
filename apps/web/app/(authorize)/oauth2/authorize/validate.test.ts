@@ -36,4 +36,21 @@ describe('validateRequest', () => {
     await expect(validateRequest(request(scope), false)).rejects.toThrow(/REDIRECT .*error=invalid_scope/);
     expect(redirect).toHaveBeenCalledOnce();
   });
+
+  it.each(['Public', 'Confidential'])('does not redirect to unregistered redirect_uri for %s clients', async (type) => {
+    dbMock.client.findUnique.mockResolvedValue({ type, callbackUrls: ['https://example.com/callback'], application: {}} as never);
+
+    const { error } = await validateRequest({ ...request('foo'), redirect_uri: 'https://example.com/other' }, false);
+
+    expect(error?.description).toBe('unregistered redirect_uri');
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('rejects registered redirect_uri that is not allowed', async () => {
+    dbMock.client.findUnique.mockResolvedValue({ type: 'Public', callbackUrls: ['http://example.com/callback'], application: {}} as never);
+
+    const { error } = await validateRequest({ ...request(Scope.Identify), redirect_uri: 'http://example.com/callback' }, false);
+
+    expect(error?.description).toBe('redirect_uri must use https');
+  });
 });
