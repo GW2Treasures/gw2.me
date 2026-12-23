@@ -2,6 +2,8 @@
 
 import { database } from '@/lib/database';
 import { getFormDataString } from '@/lib/form-data';
+import { OAuth2Error } from '@/lib/oauth/error';
+import { assertReverseDomainNameScheme, assertValidRedirectUri, stripLoopbackPort } from '@/lib/oauth/redirect-uri';
 import { getSession } from '@/lib/session';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { revalidatePath } from 'next/cache';
@@ -17,7 +19,7 @@ export async function editOAuth2Client(applicationId: string, clientId: string, 
   const application = await db.application.findUnique({
     where: { id: applicationId, ownerId: session.userId },
     include: {
-      clients: { select: { id: true, name: true }}
+      clients: { select: { id: true, name: true, callbackUrls: true }}
     }
   });
 
@@ -37,6 +39,12 @@ export async function editOAuth2Client(applicationId: string, clientId: string, 
     return { error: 'Name has to be unique' };
   }
 
+  const client = application.clients.find(({ id }) => id === clientId);
+
+  if(!client) {
+    return { error: 'Client not found' };
+  }
+
   if(callbackUrlsRaw === undefined) {
     return { error: 'Invalid redirect URLs' };
   }
@@ -49,17 +57,18 @@ export async function editOAuth2Client(applicationId: string, clientId: string, 
       .map((url) => url.trim())
       .filter((url) => url !== '')
       .map((url) => {
-        const u = new URL(url);
+        const parsed = assertValidRedirectUri(url);
 
-        // ignore port for loopback ips (see https://datatracker.ietf.org/doc/html/rfc8252#section-7.3)
-        if(u.hostname === '127.0.0.1' || u.hostname === '[::1]') {
-          u.port = '';
+        // already registered redirect URIs with a private-use scheme without period keep working for now
+        if(!client.callbackUrls.includes(url)) {
+          assertReverseDomainNameScheme(parsed);
         }
 
-        return u.toString();
+        // store the url as entered, because it is compared without normalization
+        return stripLoopbackPort(url);
       });
-  } catch {
-    return { error: 'Invalid callback URLs' };
+  } catch(error) {
+    return { error: `Invalid redirect URLs${error instanceof OAuth2Error ? `: ${error.description}` : ''}` };
   }
 
   revalidatePath(`/dev/applications/${applicationId}/clients`);

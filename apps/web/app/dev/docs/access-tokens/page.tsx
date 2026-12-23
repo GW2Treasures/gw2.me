@@ -47,7 +47,7 @@ export default function DevDocsAccessTokensPage() {
           <tr>
             <td><Code inline>redirect_uri</Code></td>
             <td><Code inline borderless>URL</Code></td>
-            <td>The URL the user will be redirected back to after authorization. Must be an exact URL configured in your application settings.</td>
+            <td>The URL the user will be redirected back to after authorization. Must exactly match a URL configured in your application settings, only the port of loopback IPs (<Code inline>127.0.0.1</Code> and <Code inline>[::1]</Code>) can vary. Must use <Code inline>https</Code> (<Code inline>http</Code> is only allowed for loopback IPs, <Code inline>localhost</Code> and <Code inline>*.localhost</Code>) or a private-use scheme containing a period (for example <Code inline>com.example.app:/callback</Code>), and must not include a fragment.</td>
           </tr>
           <tr>
             <td><Code inline>client_id</Code></td>
@@ -105,7 +105,7 @@ export default function DevDocsAccessTokensPage() {
 
       <p>An example request could look like this (URL formatted for better readability)</p>
 
-      <HighlightUrl url="https://gw2.me/oauth2/authorize?client_id=1554a6a3-8b8e-4ba7-9c5f-80576d081e10&response_type=code&redirect_uri=http%3A%2F%2Fexample.com%2Fcallback&scope=identify+email+gw2%3Aaccount&state=SaOfpb7Ny9mbV6EPCUDcnQ&code_challenge=oFtTjTxdlTh9Tdwe8Rpbly8Qy8AL5rfKc9aueH_PmZM&code_challenge_method=S256"/>
+      <HighlightUrl url="https://gw2.me/oauth2/authorize?client_id=1554a6a3-8b8e-4ba7-9c5f-80576d081e10&response_type=code&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&scope=identify+email+gw2%3Aaccount&state=SaOfpb7Ny9mbV6EPCUDcnQ&code_challenge=oFtTjTxdlTh9Tdwe8Rpbly8Qy8AL5rfKc9aueH_PmZM&code_challenge_method=S256"/>
 
       <p>If the user is not logged in to gw2.me yet, they get asked to login first. The user is then presented with a authorization page that shows your applications name, icon and all required scopes. If you requested any scopes for the Guild Wars 2 API, the user has to select at least one Guild Wars 2 account. The user can also add additional accounts on this screen.</p>
       <p>After the user authorized your application, the user is redirected to the specified <Code inline>redirect_uri</Code>.</p>
@@ -290,7 +290,8 @@ export default function DevDocsAccessTokensPage() {
         Pushed Authorization Requests (<ExternalLink href="https://datatracker.ietf.org/doc/html/rfc9126">RFC 9126</ExternalLink>)
         are a confidential and integrity-protected alternative to directly requesting the authorization.
         PAR allows gw2.me to authenticate the client before any user interaction happens. Thanks to this added security,
-        redirect URIs don&apos;t have to be pre registered for confidential clients.
+        redirect URIs don&apos;t have to be pre registered for confidential clients, unless they use a private-use scheme.
+        All other requirements for redirect URIs still apply.
       </p>
       <p>
         To push an authorization request to gw2.me, post the same parameters as for the
@@ -310,7 +311,7 @@ export default function DevDocsAccessTokensPage() {
           '',
           '&client_id=1554a6a3-8b8e-4ba7-9c5f-80576d081e10',
           '&response_type=code',
-          '&redirect_uri=http%3A%2F%2Fexample.com%2Fcallback',
+          '&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback',
           '&scope=identify+email+gw2%3Aaccount',
           '&state=SaOfpb7Ny9mbV6EPCUDcnQ',
           '&code_challenge=oFtTjTxdlTh9Tdwe8Rpbly8Qy8AL5rfKc9aueH_PmZM',

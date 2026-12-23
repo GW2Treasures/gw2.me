@@ -1,6 +1,7 @@
 import { database } from '@/lib/database';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
-import { assert, fail, tryOrFail } from '@/lib/oauth/assert';
+import { assert, fail } from '@/lib/oauth/assert';
+import { assertValidRedirectUri, isRegisteredRedirectUri } from '@/lib/oauth/redirect-uri';
 import { Scope } from '@gw2me/client';
 import { ClientType } from '@gw2me/database';
 import { redirect } from 'next/navigation';
@@ -44,22 +45,21 @@ async function verifyClientId({ client_id }: Partial<AuthorizationRequestData.OA
 async function verifyRedirectUri({ client_id, redirect_uri }: Partial<AuthorizationRequestData.OAuth2>, isPAR: boolean) {
   assert(redirect_uri, OAuth2ErrorCode.invalid_request, 'redirect_uri is missing');
 
-  const url = tryOrFail(() => new URL(redirect_uri), OAuth2ErrorCode.invalid_request, 'invalid redirect_uri');
+  // this has to be verified for all requests, even if the redirect_uri does not have to be registered
+  const url = assertValidRedirectUri(redirect_uri);
 
   const client = await getApplicationByClientId(client_id);
 
-  // if this is a Pushed Authorization Requests (PAR),
-  // the redirect_uri doesn't have to be preregistered for confidential clients
-  if(client.type === 'Confidential' && isPAR) {
+  if(isRegisteredRedirectUri(redirect_uri, client.callbackUrls)) {
     return;
   }
 
-  // ignore port for loopback ips (see https://datatracker.ietf.org/doc/html/rfc8252#section-7.3)
-  if(url.hostname === '127.0.0.1' || url.hostname === '[::1]') {
-    url.port = '';
-  }
+  // Confidential clients are authenticated when using Pushed Authorization Requests (PAR),
+  // so the redirect_uri doesn't have to be preregistered (RFC 9126 §2.4).
+  // Private-use URI schemes can be claimed by any app and always have to be registered (RFC 8252 §8.4).
+  const allowUnregistered = isPAR && client.type === ClientType.Confidential && ['https:', 'http:'].includes(url.protocol);
 
-  assert(client.callbackUrls.includes(url.toString()), OAuth2ErrorCode.invalid_request, 'unregistered redirect_uri');
+  assert(allowUnregistered, OAuth2ErrorCode.invalid_request, 'unregistered redirect_uri');
 }
 
 /** @see https://datatracker.ietf.org/doc/html/rfc6749#section-3.1.1 */
