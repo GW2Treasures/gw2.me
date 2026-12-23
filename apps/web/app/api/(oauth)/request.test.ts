@@ -56,6 +56,32 @@ describe('handleRequest', () => {
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_request });
   });
 
+  it('treats parameters without a value as omitted (RFC 6749 §3.2)', async () => {
+    dbMock.client.findUnique.mockResolvedValue(client);
+    const response = await handleRequest(({ params, requestAuthorization }) => ({ params, method: requestAuthorization.method }))(
+      request({ client_id: client.id, client_secret: '', code_verifier: '', code: 'code' })
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ params: { client_id: client.id, code: 'code' }, method: 'none' });
+  });
+
+  it('ignores an empty client_secret when using Basic auth', async () => {
+    dbMock.client.findUnique.mockResolvedValue(null);
+    const response = await ok(request({ client_secret: '' }, { Authorization: `Basic ${btoa('unknown:secret')}` }));
+
+    // gets past the check for multiple authorization methods and fails on the unknown client
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_client, error_description: 'Invalid client_id' });
+  });
+
+  it('returns 401 for confidential clients with an empty client_secret', async () => {
+    dbMock.client.findUnique.mockResolvedValue({ ...client, type: ClientType.Confidential });
+    const response = await ok(request({ client_id: client.id, client_secret: '' }));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_client, error_description: 'Missing authorization for confidential client' });
+  });
+
   it('returns 400 for unsupported Content-Type', async () => {
     const response = await ok(new NextRequest('https://gw2.me/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
 
