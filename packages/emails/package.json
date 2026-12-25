@@ -19,13 +19,13 @@
   "devDependencies": {
     "@gw2treasures/eslint-config": "0.3.0",
     "@gw2treasures/tsconfig": "0.0.1",
-    "@react-email/ui": "6.11.21",
+    "@react-email/ui": "6.11.23",
     "@types/react": "19.3.4",
     "eslint": "9.39.5",
     "typescript": "7.1.2"
   },
   "dependencies": {
-    "react-email": "6.11.21"
+    "react-email": "6.11.23"
   },
   "peerDependencies": {
     "react": "^19.0.0"
