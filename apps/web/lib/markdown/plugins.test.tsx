@@ -91,6 +91,15 @@ describe('markdown plugins', () => {
     expect(html).toContain('<td><code>a</code></td><td><code data-borderless="true">b | c</code></td>');
   });
 
+  it('adds copy buttons to url columns', async () => {
+    const { default: Content } = await evaluate('| Endpoint | URL |\n|---|---|\n| `a` | `b` |', { ...runtime, format: 'md', remarkPlugins, rehypePlugins });
+    const html = renderToStaticMarkup(
+      <Content components={{ code: ({ children, copy }: { children?: React.ReactNode, copy?: boolean }) => <code data-copy={copy}>{children}</code> }}/>
+    );
+
+    expect(html).toContain('<td><code>a</code></td><td><code data-copy="true">b</code></td>');
+  });
+
   it('uses row headers for language columns', async () => {
     const { html } = await compile('| Language | Library |\n|---|---|\n| Go | a |');
 

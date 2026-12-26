@@ -51,12 +51,20 @@ const nextConfig: NextConfig = {
   ],
 
   // eslint-disable-next-line require-await
-  rewrites: async () => [
-    // raw markdown of the docs
-    { source: '/dev/docs/:slug.md', destination: '/dev/docs/md/:slug' },
-    // agents can request markdown at the normal URL (docs that are not converted to markdown yet still return HTML)
-    { source: '/dev/docs/:slug', destination: '/dev/docs/md/:slug', has: [acceptsMarkdown] },
-  ],
+  rewrites: async () => ({
+    beforeFiles: [
+      // `/dev/docs` is not a dynamic route, so it would be used before the rewrites in `afterFiles`
+      { source: '/dev/docs', destination: '/dev/docs/md/index', has: [acceptsMarkdown] },
+    ],
+    afterFiles: [
+      // raw markdown of the docs
+      { source: '/dev/docs.md', destination: '/dev/docs/md/index' },
+      { source: '/dev/docs/:slug.md', destination: '/dev/docs/md/:slug' },
+      // agents can request markdown at the normal URL (docs with their own `page.tsx` still return HTML)
+      { source: '/dev/docs/:slug', destination: '/dev/docs/md/:slug', has: [acceptsMarkdown] },
+    ],
+    fallback: [],
+  }),
 };
 
 export default async function config(phase: string): Promise<NextConfig> {
@@ -99,7 +107,7 @@ export default async function config(phase: string): Promise<NextConfig> {
       },
       {
         // the response depends on the `Accept` header. Not all shared caches support `Vary`, so they must not store the markdown for this URL.
-        source: '/dev/docs/:slug',
+        source: '/dev/docs/:slug?',
         has: [acceptsMarkdown],
         headers: [{ key: 'Cache-Control', value: 'private, no-cache' }],
       },

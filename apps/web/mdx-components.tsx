@@ -4,7 +4,9 @@ import { Highlight } from '@/components/Layout/Highlight';
 import { HighlightUrl } from '@/components/Layout/HighlightUrl';
 import { Steps } from '@/components/Steps/Steps';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
+import { CopyButton } from '@gw2treasures/ui/components/Form/Buttons/CopyButton';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
+import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { List } from '@gw2treasures/ui/components/Layout/List';
 import { ExternalLink } from '@gw2treasures/ui/components/Link/ExternalLink';
 import { Notice, type NoticeProps } from '@gw2treasures/ui/components/Notice/Notice';
@@ -34,6 +36,20 @@ const CodeBlock: FC<CodeBlockProps> = ({ code, language, highlight }) => {
   return <Code>{language ? <Highlight code={code} language={language}/> : code}</Code>;
 };
 
+interface InlineCodeProps {
+  children?: string,
+
+  // set by `rehypeTableColumns`
+  borderless?: boolean,
+  copy?: boolean,
+}
+
+const InlineCode: FC<InlineCodeProps> = ({ children = '', borderless, copy }) => {
+  const code = <Code inline borderless={borderless}>{children}</Code>;
+
+  return copy ? <FlexRow>{code}<CopyButton copy={children} icon="copy" iconOnly/></FlexRow> : code;
+};
+
 const MarkdownLink: FC<ChildrenProps & { href?: string }> = ({ href = '', children }) => {
   if(href.endsWith('.zip')) {
     return <span style={{ '--icon-color': 'var(--color-brand)' }}><LinkButton href={href} external icon="download" appearance="menu">{children}</LinkButton></span>;
@@ -53,7 +69,7 @@ const MarkdownSteps: FC<ChildrenProps> = ({ children }) => {
 
 const components = {
   a: MarkdownLink,
-  code: ({ children, borderless }: ChildrenProps & { borderless?: boolean }) => <Code inline borderless={borderless}>{children}</Code>,
+  code: InlineCode,
   codeblock: CodeBlock,
   example: BrandingExample,
   examples: BrandingExamples,

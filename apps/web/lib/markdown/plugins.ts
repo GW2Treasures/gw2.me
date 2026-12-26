@@ -162,6 +162,11 @@ export function rehypeTableColumns() {
           setCodeProperty(cells, 'borderless');
           break;
 
+        // code has a copy button
+        case 'URL':
+          setCodeProperty(cells, 'copy');
+          break;
+
         // small column with row headers
         case 'Language':
           header.properties.small = true;
