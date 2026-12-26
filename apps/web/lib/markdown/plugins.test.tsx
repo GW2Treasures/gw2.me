@@ -52,6 +52,32 @@ describe('markdown plugins', () => {
     expect(html).toBe('<ul>\n<li>a</li>\n<li>\n<p>b</p>\n<p>c</p>\n</li>\n</ul>');
   });
 
+  it('transforms directives', async () => {
+    expect((await compile(':::do\nText\n:::')).html).toBe('<example type="do"><p>Text</p></example>');
+    expect((await compile('::logo{icon="gw2me" color="#b7000d"}')).html).toBe('<logo icon="gw2me" color="#b7000d"></logo>');
+  });
+
+  it('unwraps images in directives and sets their size', async () => {
+    const { html } = await compile(':::do\n![Alt](/dev/docs/branding/gw2me-login-do.png)\n\nText\n:::');
+
+    // the image is 960x520
+    expect(html).toContain('<example type="do"><img src="/dev/docs/branding/gw2me-login-do.png" alt="Alt" width="480" height="260"/><p>Text</p></example>');
+  });
+
+  it('fails for missing images', async () => {
+    await expect(compile('![Alt](/missing.png)')).rejects.toThrow('missing.png');
+  });
+
+  it('fails for unknown directives', async () => {
+    await expect(compile('Some :unknown[text]')).rejects.toThrow('Unknown directive "unknown"');
+    await expect(compile(':::unknown\n:::')).rejects.toThrow('Unknown directive "unknown"');
+  });
+
+  it('allows colons in text', async () => {
+    expect((await compile('Note: 12:30, `gw2:account`, gw2:account and https://example.com:80/a')).html)
+      .toBe('<p>Note: 12:30, <code>gw2:account</code>, gw2:account and <a href="https://example.com:80/a">https://example.com:80/a</a></p>');
+  });
+
   it('marks type columns', async () => {
     const { default: Content } = await evaluate('| Name | Type |\n|---|---|\n| `a` | `b \\| c` |', { ...runtime, format: 'md', remarkPlugins, rehypePlugins });
     const html = renderToStaticMarkup(

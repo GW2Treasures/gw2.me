@@ -1,8 +1,12 @@
-import type { Element, Root as HastRoot } from 'hast';
+import type { Element, ElementContent, Root as HastRoot } from 'hast';
 import type { Root as MdastRoot } from 'mdast';
+import type {} from 'mdast-util-directive';
+import { join } from 'node:path';
+import remarkDirective from 'remark-directive';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
+import sharp from 'sharp';
 import { SKIP, visit } from 'unist-util-visit';
 
 /** The part of `VFile` used by the plugins */
@@ -61,6 +65,38 @@ export function remarkNotice() {
   });
 }
 
+/** Elements by directive name (`:::do` or `::logo{icon="gw2me"}`), attributes are passed as props */
+const directives: Partial<Record<string, { name: string, props?: Record<string, string> }>> = {
+  logos: { name: 'logos' },
+  logo: { name: 'logo' },
+  examples: { name: 'examples' },
+  do: { name: 'example', props: { type: 'do' }},
+  dont: { name: 'example', props: { type: 'dont' }},
+};
+
+/** Transforms directives to elements */
+export function remarkDirectiveElements() {
+  return (tree: MdastRoot, file: File) => visit(tree, (node, index, parent) => {
+    // text like `gw2:account` or `12:30` is parsed as directive, change it back to text
+    if(node.type === 'textDirective' && node.children.length === 0 && Object.keys(node.attributes ?? {}).length === 0) {
+      parent!.children[index!] = { type: 'text', value: `:${node.name}` };
+      return;
+    }
+
+    if(node.type !== 'containerDirective' && node.type !== 'leafDirective' && node.type !== 'textDirective') {
+      return;
+    }
+
+    const element = node.type !== 'textDirective' ? directives[node.name] : undefined;
+
+    if(!element) {
+      file.fail(`Unknown directive "${node.name}"`, node);
+    }
+
+    node.data = { ...node.data, hName: element.name, hProperties: { ...node.attributes, ...element.props }};
+  });
+}
+
 /** Transforms fenced code (` ```url highlight=code `) to `<codeblock language="url" highlight="code" code="…">` */
 export function rehypeCodeBlock() {
   return (tree: HastRoot) => visit(tree, 'element', (pre) => {
@@ -82,9 +118,11 @@ export function rehypeCodeBlock() {
   });
 }
 
-/** Removes the paragraph (and its margin) around the content of list items and notices with a single paragraph */
+/** Removes the paragraph (and its margin) around images, and around the content of list items and notices with a single paragraph */
 export function rehypeUnwrapParagraph() {
   return (tree: HastRoot) => visit(tree, 'element', (element) => {
+    element.children = element.children.map((node) => isImageParagraph(node) ? node.children[0] : node);
+
     if(element.tagName !== 'li' && element.tagName !== 'notice') {
       return;
     }
@@ -134,6 +172,29 @@ export function rehypeTableColumns() {
   });
 }
 
+/** Sets the size of images in `public`, which are provided in 2x resolution */
+export function rehypeImageSize() {
+  return async (tree: HastRoot) => {
+    const images: Element[] = [];
+    visit(tree, 'element', (element) => {
+      if(element.tagName === 'img') {
+        images.push(element);
+      }
+    });
+
+    await Promise.all(images.map(async (image) => {
+      const { width, height } = await sharp(join(process.cwd(), 'public', String(image.properties.src))).metadata();
+      image.properties.width = width / 2;
+      image.properties.height = height / 2;
+    }));
+  };
+}
+
+function isImageParagraph(node: ElementContent): node is Element {
+  return node.type === 'element' && node.tagName === 'p' && node.children.length === 1
+    && node.children[0].type === 'element' && node.children[0].tagName === 'img';
+}
+
 function setCodeProperty(cells: Element[], property: string) {
   for(const cell of cells) {
     visit(cell, 'element', (code) => {
@@ -152,15 +213,18 @@ function getText(element: Element): string {
 
 export const remarkPlugins = [
   remarkGfm,
+  remarkDirective,
   remarkFrontmatter,
   // exports the frontmatter as `metadata`
   [remarkMdxFrontmatter, { name: 'metadata' }] as [typeof remarkMdxFrontmatter, { name: string }],
   remarkHeadingId,
   remarkNotice,
+  remarkDirectiveElements,
 ];
 
 export const rehypePlugins = [
   rehypeCodeBlock,
   rehypeUnwrapParagraph,
   rehypeTableColumns,
+  rehypeImageSize,
 ];

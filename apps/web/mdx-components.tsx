@@ -1,7 +1,9 @@
+import { BrandingExample, BrandingExamples, BrandingLogo, BrandingLogos } from '@/components/Docs/Branding';
 import { Code } from '@/components/Layout/Code';
 import { Highlight } from '@/components/Layout/Highlight';
 import { HighlightUrl } from '@/components/Layout/HighlightUrl';
 import { Steps } from '@/components/Steps/Steps';
+import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { List } from '@gw2treasures/ui/components/Layout/List';
 import { ExternalLink } from '@gw2treasures/ui/components/Link/ExternalLink';
@@ -33,6 +35,10 @@ const CodeBlock: FC<CodeBlockProps> = ({ code, language, highlight }) => {
 };
 
 const MarkdownLink: FC<ChildrenProps & { href?: string }> = ({ href = '', children }) => {
+  if(href.endsWith('.zip')) {
+    return <span style={{ '--icon-color': 'var(--color-brand)' }}><LinkButton href={href} external icon="download" appearance="menu">{children}</LinkButton></span>;
+  }
+
   return /^https?:/.test(href)
     ? <ExternalLink href={href}>{children}</ExternalLink>
     : <Link href={href}>{children}</Link>;
@@ -49,7 +55,11 @@ const components = {
   a: MarkdownLink,
   code: ({ children, borderless }: ChildrenProps & { borderless?: boolean }) => <Code inline borderless={borderless}>{children}</Code>,
   codeblock: CodeBlock,
+  example: BrandingExample,
+  examples: BrandingExamples,
   h2: ({ children, id }: ChildrenProps & { id?: string }) => <Headline id={id!}>{children}</Headline>,
+  logo: BrandingLogo,
+  logos: BrandingLogos,
   notice: ({ children, type }: ChildrenProps & Pick<NoticeProps, 'type'>) => <Notice type={type}>{children}</Notice>,
   ol: MarkdownSteps,
   strong: ({ children }: ChildrenProps) => <b>{children}</b>,

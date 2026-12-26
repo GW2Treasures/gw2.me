@@ -11,6 +11,7 @@ export const docSlugs = [
   'scopes',
   'fed-cm',
   'best-practices',
+  'branding',
   'api-reference',
   'libraries',
 ];
