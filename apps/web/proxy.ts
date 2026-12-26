@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { accessCookie, AccessCookieName, authCookie, deleteSessionCookies, SessionCookieName } from '@/lib/cookie';
+import { accessCookie, AccessCookieName, authCookie, deleteLegacySessionCookies, deleteSessionCookies, getRefreshToken, LegacySessionCookieName } from '@/lib/cookie';
 import { SessionHeaderName } from '@/lib/session-header';
 import { verifySessionJwt } from '@/lib/session-jwt';
 import { refreshSession } from '@/lib/session-refresh';
@@ -74,8 +74,8 @@ async function getLoginUrl({ nextUrl }: NextRequest): Promise<URL> {
 }
 
 /**
- * Verifies the session JWT (`gw2me-access` cookie) and passes it to the app in the `x-gw2me-session` request header.
- * If the JWT is missing or expired, the session is refreshed using the refresh token (`gw2me-session` cookie).
+ * Verifies the session JWT (access cookie) and passes it to the app in the `x-gw2me-session` request header.
+ * If the JWT is missing or expired, the session is refreshed using the refresh token (session cookie).
  */
 export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
@@ -102,7 +102,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // no valid JWT, try to refresh the session
-  const refreshToken = request.cookies.get(SessionCookieName)?.value;
+  const refreshToken = getRefreshToken(request.cookies);
 
   if(!refreshToken) {
     return nextOrLogin();
@@ -134,8 +134,13 @@ export async function proxy(request: NextRequest) {
 
   // pages and server actions see these cookies in `cookies()`, route handlers still see the old ones.
   // `Set-Cookie`s of the app are sent after these, so they win (e.g. logout deleting the cookies)
-  response.cookies.set(await accessCookie(result.accessToken));
-  response.cookies.set(await authCookie(result.refreshToken.value, result.refreshToken.expires));
+  response.cookies.set(accessCookie(result.accessToken));
+  response.cookies.set(authCookie(result.refreshToken.value, result.refreshToken.expires));
+
+  // the new cookies replace the legacy cookies
+  if(request.cookies.has(LegacySessionCookieName)) {
+    await deleteLegacySessionCookies(response.cookies);
+  }
 
   return response;
 }

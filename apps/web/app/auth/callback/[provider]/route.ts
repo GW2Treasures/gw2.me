@@ -208,7 +208,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
     });
 
     cookieStore.set(await userCookie(userId));
-    await deleteLoginErrorCookie(cookieStore);
+    deleteLoginErrorCookie(cookieStore);
 
     // redirect
     return NextResponse.redirect(

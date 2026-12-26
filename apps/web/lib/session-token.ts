@@ -7,7 +7,7 @@ const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const sessionTokenRegex = new RegExp(`^(${uuid})(\\.[A-Za-z0-9_-]{43})?$`);
 
 /**
- * Generate a new session refresh token (stored in the `gw2me-session` cookie): `<session id>.<secret>`.
+ * Generate a new session refresh token (stored in the session cookie): `<session id>.<secret>`.
  * The secret is 32 random bytes, so a fast hash is enough to store the token (see {@link hashSessionToken}).
  * The session id lets the session be found even if the secret is outdated, so reuse of an old token can be detected.
  */

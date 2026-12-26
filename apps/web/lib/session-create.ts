@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { UserProviderType } from '@gw2me/database';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
-import { accessCookie, authCookie } from './cookie';
+import { accessCookie, authCookie, deleteLegacyUserCookie } from './cookie';
 import { database } from './database';
 import { getSessionExpiresAt, sessionExpiredWhere } from './session-expiry';
 import { createSessionJwt } from './session-jwt';
@@ -45,14 +45,17 @@ export async function createSession({ userId, info, providerType, providerAccoun
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(await authCookie(refreshToken, getSessionExpiresAt(now)));
-  cookieStore.set(await accessCookie(await createSessionJwt({
+  cookieStore.set(authCookie(refreshToken, getSessionExpiresAt(now)));
+  cookieStore.set(accessCookie(await createSessionJwt({
     id: session.id,
     userId: session.userId,
     userName: session.user.name,
     providerType: session.providerType,
     providerAccountId: session.providerAccountId,
   })));
+
+  // every login also sets the new user cookie
+  await deleteLegacyUserCookie(cookieStore);
 
   // opportunistically delete expired sessions
   after(() => db.userSession.deleteMany({ where: sessionExpiredWhere(now) }));

@@ -5,52 +5,62 @@ import { getBaseUrl } from './url';
 import { SESSION_JWT_LIFETIME } from './session-jwt';
 import { getSafeReturnTo } from './return-to';
 
-/** Cookies are scoped to the hostname of the configured `BASE_URL`. */
-async function cookieDomain(): Promise<string> {
+/** `Domain` of the legacy cookies, which were scoped to the hostname of the configured `BASE_URL` (including subdomains) */
+async function legacyCookieDomain(): Promise<string> {
   return (await getBaseUrl()).hostname;
 }
 
 /** Holds the session refresh token */
-export const SessionCookieName = 'gw2me-session';
+export const SessionCookieName = '__Host-gw2me-session';
 /** Holds the short-lived session JWT */
-export const AccessCookieName = 'gw2me-access';
-export const UserCookieName = 'gw2me-user';
-export const LoginErrorCookieName = 'gw2me-login-error';
+export const AccessCookieName = '__Host-gw2me-access';
+
+/**
+ * Previous names of the session cookies, which were also sent to all subdomains.
+ * The proxy still accepts the refresh token from the legacy cookie and replaces it with the new cookies.
+ * TODO: remove at the end of 2027, all remaining legacy cookies are expired by then (see `SESSION_TIMEOUT`)
+ */
+export const LegacySessionCookieName = 'gw2me-session';
+const LegacyAccessCookieName = 'gw2me-access';
+
+/** Remembers the last logged in user, to show the correct login providers on the login page */
+export const UserCookieName = '__Host-gw2me-user';
+/** Previous name of the user cookie. TODO: remove together with `LegacySessionCookieName` */
+const LegacyUserCookieName = 'gw2me-user';
+export const LoginErrorCookieName = '__Host-gw2me-login-error';
 
 type CookieAttributes = Omit<ResponseCookie, 'value' | 'expires' | 'maxAge'>;
 
 /**
- * Attributes shared by the session cookies (`gw2me-session` and `gw2me-access`).
- * Deleting a cookie only works with the same `Domain` and `Path`, so always use these to delete them.
- * With DBSC, `gw2me-access` is the bound cookie and is matched by these attributes, so don't change them lightly.
+ * Attributes shared by the session cookies.
+ * The `__Host-` prefix makes sure they are only sent to this host (not to subdomains) and can't be set by subdomains.
+ * It requires `Secure`, `Path=/` and no `Domain`, also when deleting the cookies.
+ * With DBSC, the access cookie is the bound cookie and is matched by these attributes, so don't change them lightly.
  */
-async function sessionCookieAttributes(name: typeof SessionCookieName | typeof AccessCookieName): Promise<CookieAttributes> {
-  return {
-    name,
-
-    domain: await cookieDomain(),
-    // SameSite=none is required for FedCM (see https://github.com/fedidcg/FedCM/issues/587)
-    sameSite: 'none',
-    httpOnly: true,
-    priority: 'high',
-    path: '/',
-    secure: true,
-  };
-}
+const sessionCookieAttributes = {
+  // SameSite=none is required for FedCM (see https://github.com/fedidcg/FedCM/issues/587)
+  sameSite: 'none',
+  httpOnly: true,
+  priority: 'high',
+  path: '/',
+  secure: true,
+} satisfies Omit<CookieAttributes, 'name'>;
 
 /** The refresh token cookie, expires together with the session */
-export async function authCookie(refreshToken: string, expires: Date): Promise<ResponseCookie> {
+export function authCookie(refreshToken: string, expires: Date): ResponseCookie {
   return {
-    ...await sessionCookieAttributes(SessionCookieName),
+    ...sessionCookieAttributes,
+    name: SessionCookieName,
     value: refreshToken,
     expires,
   };
 }
 
 /** The access cookie holding the session JWT, expires together with the JWT */
-export async function accessCookie(sessionJwt: string): Promise<ResponseCookie> {
+export function accessCookie(sessionJwt: string): ResponseCookie {
   return {
-    ...await sessionCookieAttributes(AccessCookieName),
+    ...sessionCookieAttributes,
+    name: AccessCookieName,
     value: sessionJwt,
     maxAge: SESSION_JWT_LIFETIME,
   };
@@ -60,66 +70,90 @@ interface DeletableCookies {
   delete(options: CookieAttributes): unknown,
 }
 
-/** Delete both session cookies */
+interface ReadableCookies {
+  get(name: string): { value: string } | undefined,
+}
+
+/** Get the session refresh token from the cookies of a request */
+export function getRefreshToken(cookieStore: ReadableCookies): string | undefined {
+  return cookieStore.get(SessionCookieName)?.value ?? cookieStore.get(LegacySessionCookieName)?.value;
+}
+
+/** Delete the session cookies, including the legacy cookies */
 export async function deleteSessionCookies(cookieStore: DeletableCookies) {
-  cookieStore.delete(await sessionCookieAttributes(SessionCookieName));
-  cookieStore.delete(await sessionCookieAttributes(AccessCookieName));
+  cookieStore.delete({ ...sessionCookieAttributes, name: SessionCookieName });
+  cookieStore.delete({ ...sessionCookieAttributes, name: AccessCookieName });
+  await deleteLegacySessionCookies(cookieStore);
 }
 
-/** Attributes of the `gw2me-user` cookie, also needed to delete it */
-async function userCookieAttributes(): Promise<CookieAttributes> {
-  return {
-    name: UserCookieName,
+/** Delete the legacy session cookies. Deleting a cookie only works with the same `Domain` it was set with. */
+export async function deleteLegacySessionCookies(cookieStore: DeletableCookies) {
+  const domain = await legacyCookieDomain();
 
-    domain: await cookieDomain(),
-    sameSite: 'lax',
-    httpOnly: true,
-    priority: 'medium',
-    path: '/',
-    secure: true,
-  };
+  cookieStore.delete({ ...sessionCookieAttributes, domain, name: LegacySessionCookieName });
+  cookieStore.delete({ ...sessionCookieAttributes, domain, name: LegacyAccessCookieName });
 }
+
+/** Attributes of the user cookie, also needed to delete it */
+const userCookieAttributes = {
+  name: UserCookieName,
+
+  sameSite: 'lax',
+  httpOnly: true,
+  priority: 'medium',
+  path: '/',
+  secure: true,
+} satisfies CookieAttributes;
 
 export async function userCookie(userId: string): Promise<ResponseCookie> {
   const userJwt = await createJwt({ sub: userId });
 
   return {
-    ...await userCookieAttributes(),
+    ...userCookieAttributes,
     value: userJwt,
     maxAge: 31536000
   };
 }
 
+/** Get the JWT of the user cookie */
+export function getUserCookieValue(cookieStore: ReadableCookies): string | undefined {
+  return cookieStore.get(UserCookieName)?.value ?? cookieStore.get(LegacyUserCookieName)?.value;
+}
+
+/** Delete the user cookie, including the legacy cookie */
 export async function deleteUserCookie(cookieStore: DeletableCookies) {
-  cookieStore.delete(await userCookieAttributes());
+  cookieStore.delete(userCookieAttributes);
+  await deleteLegacyUserCookie(cookieStore);
 }
 
-/** Attributes of the `gw2me-login-error` cookie, also needed to delete it */
-async function loginErrorCookieAttributes(): Promise<CookieAttributes> {
-  return {
-    name: LoginErrorCookieName,
-
-    domain: await cookieDomain(),
-    sameSite: 'lax',
-    httpOnly: true,
-    priority: 'high',
-    path: '/',
-    secure: true,
-  };
+/** Delete the legacy user cookie, after it was replaced with the new cookie */
+export async function deleteLegacyUserCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete({ ...userCookieAttributes, name: LegacyUserCookieName, domain: await legacyCookieDomain() });
 }
+
+/** Attributes of the login error cookie, also needed to delete it */
+const loginErrorCookieAttributes = {
+  name: LoginErrorCookieName,
+
+  sameSite: 'lax',
+  httpOnly: true,
+  priority: 'high',
+  path: '/',
+  secure: true,
+} satisfies CookieAttributes;
 
 export async function loginErrorCookie(err: LoginError): Promise<ResponseCookie> {
   const errorJwt = await createJwt({ err });
 
   return {
-    ...await loginErrorCookieAttributes(),
+    ...loginErrorCookieAttributes,
     value: errorJwt,
     maxAge: 60
   };
 }
 
-export async function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
-  cookieStore.delete(await loginErrorCookieAttributes());
+export function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
+  cookieStore.delete(loginErrorCookieAttributes);
 }
 
 /** How long a user has to complete the login at the provider (in seconds) */

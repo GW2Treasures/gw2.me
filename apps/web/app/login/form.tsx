@@ -13,7 +13,7 @@ import { cookies } from 'next/headers';
 import { verifyJwt } from '@/lib/jwt';
 import { database } from '@/lib/database';
 import { revalidatePath } from 'next/cache';
-import { deleteUserCookie, LoginErrorCookieName, UserCookieName } from '@/lib/cookie';
+import { deleteUserCookie, getUserCookieValue, LoginErrorCookieName } from '@/lib/cookie';
 import { PasskeyAuthenticationButton } from '@/components/Passkey/PasskeyAuthenticationButton';
 import { NoticeContext } from '@/components/NoticeContext/NoticeContext';
 import { LoginButton } from './button';
@@ -95,7 +95,7 @@ export const LoginForm: FC<LoginFormProps> = async ({ returnTo }) => {
 
 export async function getPreviousUser() {
   const cookieStore = await cookies();
-  const jwt = cookieStore.get(UserCookieName)?.value;
+  const jwt = getUserCookieValue(cookieStore);
 
   if(!jwt) {
     return undefined;
