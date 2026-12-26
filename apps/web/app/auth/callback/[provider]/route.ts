@@ -12,8 +12,6 @@ import { NextRequest, NextResponse, userAgent } from 'next/server';
 import { handleNewEmail } from './email';
 import { getUrl } from '@/lib/url';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(request: NextRequest, { params }: RouteContext<'/auth/callback/[provider]'>) {
   const { provider: providerName } = await params;
   const cookieStore = await cookies();

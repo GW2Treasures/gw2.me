@@ -4,12 +4,16 @@ import { ApplicationImage } from '@/components/Application/ApplicationImage';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { Icon } from '@gw2treasures/ui';
 import { PageTitle } from '@/components/Layout/PageTitle';
-import { unstable_cache } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { runtimeCached } from '@/lib/runtime-cached';
 import { Metadata } from 'next';
 import { isTruthy } from '@gw2treasures/helper/is';
 
-const getApplications = runtimeCached(unstable_cache(async function getApplications() {
+const getApplications = runtimeCached(async function getApplications() {
+  'use cache';
+  cacheLife({ revalidate: 300 });
+  cacheTag('discover');
+
   const db = await database();
   const applications = await db.application.findMany({
     where: { public: true },
@@ -18,7 +22,7 @@ const getApplications = runtimeCached(unstable_cache(async function getApplicati
   });
 
   return applications;
-}, ['discover'], { revalidate: 300, tags: ['discover'] }));
+});
 
 export default async function DiscoverPage() {
   const applications = await getApplications();

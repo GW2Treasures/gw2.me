@@ -6,8 +6,6 @@ import { PageLayout } from '@/components/Layout/PageLayout';
 import { LoginForm } from './form';
 import { cookies } from 'next/headers';
 
-export const dynamic = 'force-dynamic';
-
 export default async function LoginPage() {
   const session = await getSession();
 

@@ -2,7 +2,7 @@ import 'server-only';
 import { connection } from 'next/server';
 
 /**
- * Wrap a cached function (`unstable_cache`, later `'use cache'`) that needs the runtime (db, env variables) to fill its cache.
+ * Wrap a cached function (`'use cache'`) that needs the runtime (db, env variables) to fill its cache.
  *
  * The wrapper waits for `connection()` before calling the cached function, in every environment:
  * - build: prerendering stops here, so the cached function never runs without the db/env being available
