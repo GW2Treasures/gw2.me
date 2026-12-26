@@ -62,6 +62,18 @@ const isLoginRequiredPath = matchPathname([
   '/dev/applications{/*}?',
 ]);
 
+/** URL of the login page, which returns the user to the requested page after the login */
+async function getLoginUrl({ nextUrl }: NextRequest): Promise<URL> {
+  const url = await getUrl('/login');
+
+  // `/profile` is the default after logging in
+  if(nextUrl.pathname !== '/profile') {
+    url.searchParams.set('returnTo', `${nextUrl.pathname}${nextUrl.search}`);
+  }
+
+  return url;
+}
+
 /**
  * Verifies the session JWT (`gw2me-access` cookie) and passes it to the app in the `x-gw2me-session` request header.
  * If the JWT is missing or expired, the session is refreshed using the refresh token (`gw2me-session` cookie).
@@ -76,7 +88,7 @@ export async function proxy(request: NextRequest) {
 
   // only redirect page loads, server actions POST to the page url and check the session themselves
   const loginRequired = (request.method === 'GET' || request.method === 'HEAD') && isLoginRequiredPath(request.nextUrl.pathname);
-  const nextOrLogin = async () => loginRequired ? NextResponse.redirect(await getUrl('/login')) : next();
+  const nextOrLogin = async () => loginRequired ? NextResponse.redirect(await getLoginUrl(request)) : next();
 
   if(isSessionlessPath(request.nextUrl.pathname)) {
     return next();
