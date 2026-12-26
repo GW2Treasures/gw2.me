@@ -1,15 +1,12 @@
-import { PageLayout } from '@/components/Layout/PageLayout';
-import { PageTitle } from '@/components/Layout/PageTitle';
+import { DocsPage } from '@/components/Docs/DocsPage';
 import type { Metadata } from 'next';
 import Content, { metadata as frontmatter } from './_content/index.md';
-import styles from './layout.module.css';
 
 export default function DevDocsIndexPage() {
   return (
-    <PageLayout className={styles.layout}>
-      <PageTitle>Documentation</PageTitle>
+    <DocsPage title="Documentation" markdownHref="/dev/docs.md">
       <Content/>
-    </PageLayout>
+    </DocsPage>
   );
 }
 

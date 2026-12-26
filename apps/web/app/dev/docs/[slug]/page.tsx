@@ -1,18 +1,15 @@
-import { PageLayout } from '@/components/Layout/PageLayout';
-import { PageTitle } from '@/components/Layout/PageTitle';
+import { DocsPage } from '@/components/Docs/DocsPage';
 import type { Metadata } from 'next';
 import { getDoc } from '../docs';
-import styles from '../layout.module.css';
 
 export default async function DevDocsPage({ params }: PageProps<'/dev/docs/[slug]'>) {
   const { slug } = await params;
   const { default: Content, metadata } = await getDoc(slug);
 
   return (
-    <PageLayout className={styles.layout}>
-      <PageTitle>{metadata.title}</PageTitle>
+    <DocsPage title={metadata.title} markdownHref={`/dev/docs/${slug}.md`}>
       <Content/>
-    </PageLayout>
+    </DocsPage>
   );
 }
 
