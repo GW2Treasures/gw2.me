@@ -1,6 +1,7 @@
 import { Code } from '@/components/Layout/Code';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { PageTitle } from '@/components/Layout/PageTitle';
+import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { Table } from '@gw2treasures/ui/components/Table/Table';
 import Link from 'next/link';
 import styles from '../layout.module.css';
@@ -17,12 +18,26 @@ export default function DevDocsRefreshTokensPage() {
       </p>
 
       <p>
-        Only confidential applications can refresh an expired access token using the
-        <Code inline>refresh_token</Code> you received along with your access token.
-        Public applications will need to request consent again with the flow described
-        in <Link href="/dev/docs/access-tokens">Access Tokens</Link>.
+        Only confidential applications can refresh an expired access token using
+        the <Code inline>refresh_token</Code> you received along with your access token.
       </p>
 
+      <Headline id="public-applications">Public Applications</Headline>
+      <p>
+        Public applications do not receive a refresh token. To get a new access token, send the user through
+        the <Link href="/dev/docs/access-tokens#user-authorization">authorization flow</Link> again.
+        This usually requires no user interaction: If the user is still logged in to gw2.me and has already authorized
+        all requested scopes, the consent screen is skipped and the user is immediately redirected back to your application.
+      </p>
+
+      <p>
+        Set <Code inline>prompt=none</Code> if you never want to show a login or consent screen, for example when getting a new token
+        without the user having clicked a login button. If the user is not logged in or has not authorized all requested scopes,
+        they are redirected back to your application with <Code inline>error=access_denied</Code>.
+        In this case, show a login button that starts the flow without <Code inline>prompt=none</Code>.
+      </p>
+
+      <Headline id="when-to-refresh">When to Refresh</Headline>
       <p>
         You should not proactively get a new access token when the old token expires,
         because you might not need the access token in the near future. Instead you should only
@@ -31,8 +46,9 @@ export default function DevDocsRefreshTokensPage() {
         so it is a good practice to handle the 401 Unauthorized response and get a new token only when required.
       </p>
 
+      <Headline id="refresh-token">Using a Refresh Token</Headline>
       <p>
-        To get a fresh access token, send a POST request with <Code inline>Content-Type: application/x-www-form-urlencoded</Code> to <Code inline>https://gw2.me/api/token</Code> with the following parameters included in the body.
+        To get a fresh access token as a confidential application, send a POST request with <Code inline>Content-Type: application/x-www-form-urlencoded</Code> to <Code inline>https://gw2.me/api/token</Code> with the following parameters included in the body.
       </p>
 
       <Table>
