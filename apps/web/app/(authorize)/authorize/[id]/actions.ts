@@ -12,7 +12,7 @@ import { Scope } from '@gw2me/client';
 import { FormState } from '@gw2treasures/ui/components/Form/Form';
 import { createRedirectUrl } from '@/lib/redirectUrl';
 import { cookies } from 'next/headers';
-import { userCookie } from '@/lib/cookie';
+import { deleteLegacyUserCookie, userCookie } from '@/lib/cookie';
 import { getFormDataString } from '@/lib/form-data';
 import { cancelAuthorizationRequest } from '../helper';
 import { AuthorizationRequest } from '../types';
@@ -44,6 +44,7 @@ export async function authorize(id: string, _: FormState, formData: FormData): P
     // make sure user cookie is set for better login flow later
     const cookieStore = await cookies();
     cookieStore.set(await userCookie(session.userId));
+    await deleteLegacyUserCookie(cookieStore);
   }
 
   return authorizeInternal(id, accountIds, sharedAccountIds, emailId);

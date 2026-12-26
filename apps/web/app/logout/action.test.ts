@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { redirect } from 'next/navigation';
-import { AccessCookieName, SessionCookieName } from '@/lib/cookie';
+import { AccessCookieName, LegacySessionCookieName, SessionCookieName } from '@/lib/cookie';
 import { dbMock } from '@/lib/database.mock';
 import { getSession } from '@/lib/session';
 import { logout } from './action';
@@ -42,6 +42,15 @@ describe('logout', () => {
 
     await expect(logout({}, new FormData())).rejects.toThrow('NEXT_REDIRECT');
     expect(dbMock.userSession.deleteMany).toHaveBeenCalledWith({ where: { id: sessionId }});
+  });
+
+  it('accepts the refresh token of the legacy cookie if the proxy could not refresh the session', async () => {
+    vi.mocked(getSession).mockResolvedValue(undefined);
+    cookieStore.get.mockImplementation((name) => name === LegacySessionCookieName ? { value: sessionId } : undefined);
+
+    await expect(logout({}, new FormData())).rejects.toThrow('NEXT_REDIRECT');
+    expect(dbMock.userSession.deleteMany).toHaveBeenCalledWith({ where: { id: sessionId }});
+    expect(cookieStore.delete).toHaveBeenCalledWith(expect.objectContaining({ name: LegacySessionCookieName }));
   });
 
   it('only redirects without a session', async () => {

@@ -45,7 +45,7 @@ export async function deriveNextSessionToken(token: string): Promise<string> {
 }
 
 /**
- * Refresh a session using the refresh token from the `gw2me-session` cookie and issue a new session JWT.
+ * Refresh a session using the refresh token from the session cookie and issue a new session JWT.
  *
  * The refresh token is rotated deferred:
  * - Using the current token sends the next token (derived from the current one) to the browser,

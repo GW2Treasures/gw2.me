@@ -86,6 +86,18 @@ describe('proxy', () => {
     expect(response.cookies.get(SessionCookieName)?.value).toBe('next-token');
   });
 
+  it('replaces the legacy cookies', async () => {
+    vi.mocked(refreshSession).mockResolvedValue({ success: true, session, accessToken: 'new-jwt', refreshToken: { value: 'next-token', expires: new Date('2027-12-18T12:00:00Z') }});
+
+    const response = await runProxy({ cookies: { 'gw2me-session': 'legacy-token', 'gw2me-access': 'legacy-jwt' }});
+
+    expect(refreshSession).toHaveBeenCalledWith('legacy-token', expect.anything());
+    expect(response.cookies.get(SessionCookieName)?.value).toBe('next-token');
+    expect(response.cookies.get(AccessCookieName)?.value).toBe('new-jwt');
+    expect(response.cookies.get('gw2me-session')).toMatchObject({ value: '', domain: 'gw2.me', path: '/' });
+    expect(response.cookies.get('gw2me-access')).toMatchObject({ value: '', domain: 'gw2.me', path: '/' });
+  });
+
   it('deletes both cookies and signals logout if the refresh fails', async () => {
     vi.mocked(refreshSession).mockResolvedValue({ success: false });
 
@@ -93,8 +105,8 @@ describe('proxy', () => {
 
     expect(forwardedSessionHeader(response)).toBeNull();
     expect(response.headers.get('Set-Login')).toBe('logged-out');
-    expect(response.cookies.get(SessionCookieName)).toMatchObject({ value: '', domain: 'gw2.me', path: '/' });
-    expect(response.cookies.get(AccessCookieName)).toMatchObject({ value: '', domain: 'gw2.me', path: '/' });
+    expect(response.cookies.get(SessionCookieName)).toMatchObject({ value: '', path: '/', secure: true });
+    expect(response.cookies.get(AccessCookieName)).toMatchObject({ value: '', path: '/', secure: true });
   });
 
   it('does not send Set-Login if the refresh fails on the login callback (it sets its own)', async () => {

@@ -7,7 +7,7 @@ import { hashSessionToken, parseSessionToken } from './session-token';
 import { verifySessionJwt } from './session-jwt';
 import { getSessionExpiresAt, sessionExpiredWhere } from './session-expiry';
 
-const cookieStore = vi.hoisted(() => ({ set: vi.fn<(cookie: ResponseCookie) => void>() }));
+const cookieStore = vi.hoisted(() => ({ set: vi.fn<(cookie: ResponseCookie) => void>(), delete: vi.fn() }));
 
 vi.mock('next/headers', () => ({
   cookies: () => Promise.resolve(cookieStore),
@@ -52,6 +52,9 @@ describe('createSession', () => {
     await expect(verifySessionJwt(accessCookie.value)).resolves.toEqual({
       id: data.id, userId: 'user-id', userName: 'User', providerType: 'discord', providerAccountId: 'discord-id'
     });
+
+    // replaces the legacy user cookie
+    expect(cookieStore.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'gw2me-user', domain: 'gw2.me' }));
 
     // cleans up expired sessions
     expect(dbMock.userSession.deleteMany).toHaveBeenCalledWith({ where: sessionExpiredWhere(now) });

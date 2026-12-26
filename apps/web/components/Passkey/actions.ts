@@ -182,7 +182,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
 
     const cookieStore = await cookies();
     cookieStore.set(await userCookie(userId));
-    await deleteLoginErrorCookie(cookieStore);
+    deleteLoginErrorCookie(cookieStore);
   }
 
   revalidatePath('/providers');
@@ -264,7 +264,7 @@ export async function submitAuthentication(challengeJwt: string, authentication:
 
   const cookieStore = await cookies();
   cookieStore.set(await userCookie(passkey.userId));
-  await deleteLoginErrorCookie(cookieStore);
+  deleteLoginErrorCookie(cookieStore);
 
   // load all passkeys to signal known credentials to the browser
   const passkeys = await db.passkey.findMany({
