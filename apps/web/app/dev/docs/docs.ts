@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 export const docSlugs = [
   'manage-apps',
   'access-tokens',
+  'refresh-tokens',
 ];
 
 /** Get the compiled markdown of a doc and its frontmatter */
