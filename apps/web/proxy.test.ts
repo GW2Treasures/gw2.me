@@ -175,9 +175,12 @@ describe('proxy', () => {
       '/dev/applications/123/clients',
     ])('redirects anonymous requests to /login on %s', async (path) => {
       const response = await runProxy({ path });
+      const location = new URL(response.headers.get('Location')!);
 
       expect(response.status).toBe(307);
-      expect(response.headers.get('Location')).toBe('https://gw2.me/login');
+      expect(location.origin + location.pathname).toBe('https://gw2.me/login');
+      // `/profile` is the default after logging in
+      expect(location.searchParams.get('returnTo')).toBe(path === '/profile' ? null : path);
       expect(refreshSession).not.toHaveBeenCalled();
     });
 
@@ -195,6 +198,12 @@ describe('proxy', () => {
       const response = await runProxy({ path });
 
       expect(response.headers.get('Location')).toBeNull();
+    });
+
+    it('keeps the query of the requested page', async () => {
+      const response = await runProxy({ path: '/providers/remove?provider=github&providerAccountId=1%262' });
+
+      expect(new URL(response.headers.get('Location')!).searchParams.get('returnTo')).toBe('/providers/remove?provider=github&providerAccountId=1%262');
     });
 
     it('redirects HEAD requests', async () => {

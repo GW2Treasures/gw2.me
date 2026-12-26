@@ -5,14 +5,18 @@ import { Notice } from '@gw2treasures/ui/components/Notice/Notice';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { LoginForm } from './form';
 import { cookies } from 'next/headers';
+import { getSafeReturnTo } from '@/lib/return-to';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  // only allow same-origin paths (prevents open redirects)
+  const returnTo = getSafeReturnTo((await searchParams).returnTo);
+
   const session = await getSession();
 
   if(session) {
-    redirect('/profile');
+    redirect(returnTo ?? '/profile');
   }
 
   const cookieStore = await cookies();
@@ -25,7 +29,7 @@ export default async function LoginPage() {
         <Notice>Logout successful</Notice>
       )}
 
-      <LoginForm/>
+      <LoginForm returnTo={returnTo}/>
     </PageLayout>
   );
 }
