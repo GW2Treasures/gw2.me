@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { dbMock } from './database.mock';
 import { AccessCookieName } from './cookie';
 import { createJwt } from './jwt';
 import { SessionHeaderName } from './session-header';
@@ -79,5 +80,43 @@ describe('getSession', () => {
 
     vi.setSystemTime(Date.now() + 60 * 1000);
     await expect(getSession()).resolves.toBeUndefined();
+  });
+});
+
+describe('getActiveSession', () => {
+  beforeAll(() => {
+    vi.stubEnv('JWT_SECRET', 'test-secret');
+  });
+
+  afterEach(() => {
+    request.cookies.clear();
+  });
+
+  async function getActiveSession() {
+    vi.resetModules();
+    const { getActiveSession } = await import('./session');
+    return getActiveSession();
+  }
+
+  it('returns undefined without session', async () => {
+    await expect(getActiveSession()).resolves.toBeUndefined();
+    expect(dbMock.userSession.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('returns the session if it exists in the db', async () => {
+    request.cookies.set(AccessCookieName, await createSessionJwt(session));
+    dbMock.userSession.findFirst.mockResolvedValue({ id: session.id } as never);
+
+    await expect(getActiveSession()).resolves.toEqual(session);
+    expect(dbMock.userSession.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: session.id, userId: session.userId, lastUsed: { gt: expect.any(Date) }}
+    }));
+  });
+
+  it('returns undefined if the session was revoked', async () => {
+    request.cookies.set(AccessCookieName, await createSessionJwt(session));
+    dbMock.userSession.findFirst.mockResolvedValue(null);
+
+    await expect(getActiveSession()).resolves.toBeUndefined();
   });
 });

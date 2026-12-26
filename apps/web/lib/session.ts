@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { SessionHeaderName } from './session-header';
 import { AccessCookieName } from './cookie';
 import { verifySessionJwt } from './session-jwt';
+import { sessionValidWhere } from './session-expiry';
 
 /**
  * The proxy already checked that the JWT in the header is not expired, but it might expire while the request is handled,
@@ -34,6 +35,28 @@ export const getSession = cache(async function getSession() {
   const headerJwt = (await headers()).get(SessionHeaderName);
   return headerJwt ? await verifySessionJwt(headerJwt, { clockTolerance: SESSION_JWT_CLOCK_TOLERANCE }) : undefined;
 });
+
+/**
+ * Get the current session, but only if it still exists in the db.
+ *
+ * `getSession()` still returns a revoked session until its JWT expires. Use this before doing something that would
+ * give a revoked session lasting access (e.g. adding a login method or issuing a new session JWT).
+ */
+export async function getActiveSession() {
+  const session = await getSession();
+
+  if(!session) {
+    return undefined;
+  }
+
+  const db = await database();
+  const activeSession = await db.userSession.findFirst({
+    where: { id: session.id, userId: session.userId, ...sessionValidWhere() },
+    select: { id: true }
+  });
+
+  return activeSession ? session : undefined;
+}
 
 export async function getSessionOrRedirect() {
   const session = await getSession();

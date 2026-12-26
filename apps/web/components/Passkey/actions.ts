@@ -1,7 +1,7 @@
 'use server';
 
 import 'server-only';
-import { getSession, getUser } from '@/lib/session';
+import { getActiveSession, getUser } from '@/lib/session';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -115,7 +115,8 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   let existingUserId: string | undefined;
   const db = await database();
   if(params.type === 'add') {
-    const currentSession = await getSession();
+    // a revoked session must not be able to add a new login method
+    const currentSession = await getActiveSession();
 
     if(!currentSession) {
       throw new Error('Not logged in');

@@ -1,6 +1,6 @@
-import { deleteLoginErrorCookie, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
+import { deleteLoginErrorCookie, LOGIN_REQUEST_LIFETIME, loginErrorCookie, loginStateCookieName, parseLoginStateCookie, userCookie } from '@/lib/cookie';
 import { database } from '@/lib/database';
-import { getSession } from '@/lib/session';
+import { getActiveSession, getSession } from '@/lib/session';
 import { createSession } from '@/lib/session-create';
 import { Prisma, UserProviderRequestType } from '@gw2me/database';
 import { getProvider } from '@/app/auth/providers';
@@ -59,12 +59,34 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
   const db = await database();
   try {
-    // get request from db
-    const authRequest = await db.userProviderRequest.findUniqueOrThrow({
+    // get request from db and delete it, so it can only be used once
+    const authRequest = await db.userProviderRequest.delete({
       where: { state, provider: provider.id }
+    }).catch((error: unknown) => {
+      // P2025: no request with this state (e.g. it was already used)
+      if(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new LoginCallbackError(LoginError.Expired, 'Login request not found');
+      }
+
+      throw error;
     });
 
     requestType = authRequest.type;
+
+    // the login state cookie expires too, but that is only enforced by the browser
+    if(authRequest.createdAt.valueOf() + LOGIN_REQUEST_LIFETIME * 1000 < Date.now()) {
+      throw new LoginCallbackError(LoginError.Expired, 'Login request expired');
+    }
+
+    // only the user who started adding a provider can finish it, and only while their session is still active.
+    // Otherwise a stolen session could be used to prepare a request that still works after the session was revoked.
+    if(authRequest.type === UserProviderRequestType.add) {
+      const activeSession = await getActiveSession();
+
+      if(!activeSession || activeSession.userId !== authRequest.userId) {
+        throw new LoginCallbackError(LoginError.Expired, 'Tried to add a provider without an active session of the user who started it');
+      }
+    }
 
     // get user profile from provider
     const profile = await provider.getUser({ searchParams, authRequest });
