@@ -5,7 +5,11 @@ import { Gw2Scopes, OptionsHandler, withAuthorization } from '../../../auth';
 import { Authorization } from '@gw2me/database';
 import { fetchGw2Api } from '@/lib/gw2-api-request';
 import { scopeToPermissions } from '@/lib/scope';
+import { expiresAt } from '@/lib/date';
 import { ApiError, ApiErrorCode } from '../../../api-error';
+
+/** Lifetime of generated subtokens (in seconds). */
+const SUBTOKEN_LIFETIME = 15 * 60;
 
 export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>>({ oneOf: Gw2Scopes })(
   async (authorization: Authorization, request, { params }) => {
@@ -78,16 +82,13 @@ export const GET = withAuthorization<RouteContext<'/api/accounts/[id]/subtoken'>
 export const OPTIONS = OptionsHandler;
 
 async function createSubtoken(apiToken: { id: string, token: string }, requiredPermissions: string[]): Promise<SubtokenResponse> {
-  // create expiration time in 10 minutes
-  // TODO: temporarily increased to 1h while the official GW2 API is experiencing issues
-  const expire = new Date();
-  expire.setMinutes(expire.getMinutes() + 60);
+  const expire = expiresAt(SUBTOKEN_LIFETIME).toISOString();
 
   // create subtoken
   let apiResponse;
   const db = await database();
   try {
-    apiResponse = await fetchGw2Api(`/v2/createsubtoken?expire=${expire.toISOString()}&permissions=${requiredPermissions.join(',')}`, { accessToken: apiToken.token });
+    apiResponse = await fetchGw2Api(`/v2/createsubtoken?expire=${expire}&permissions=${requiredPermissions.join(',')}`, { accessToken: apiToken.token });
   } catch(e) {
     console.error(e);
 
@@ -115,7 +116,7 @@ async function createSubtoken(apiToken: { id: string, token: string }, requiredP
 
   return {
     subtoken: apiResponse.subtoken,
-    expiresAt: expire.toString()
+    expiresAt: expire
   };
 }
 

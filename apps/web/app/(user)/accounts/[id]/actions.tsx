@@ -152,7 +152,7 @@ export const manageSharedUser = createAction(async (_, formData) => {
 
     return {
       success: (shared.state === SharedAccountState.Active && shared._count.applicationGrants > 0)
-        ? `This account is no longer shared with ${shared.user.name}. They might still be able to access the Guild Wars 2 API for up to 10 minutes.`
+        ? `This account is no longer shared with ${shared.user.name}. They might still be able to access the Guild Wars 2 API for up to 15 minutes.`
         : `This account is no longer shared with ${shared.user.name}.`
     };
   }
