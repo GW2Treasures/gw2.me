@@ -64,4 +64,10 @@ describe('markdown plugins', () => {
     expect(html).toContain('<th>Name</th><th data-small="true">Type</th>');
     expect(html).toContain('<td><code>a</code></td><td><code data-borderless="true">b | c</code></td>');
   });
+
+  it('uses row headers for language columns', async () => {
+    const { html } = await compile('| Language | Library |\n|---|---|\n| Go | a |');
+
+    expect(html).toContain('<th>Go</th><td>a</td>');
+  });
 });

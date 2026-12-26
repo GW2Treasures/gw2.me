@@ -12,6 +12,7 @@ export const docSlugs = [
   'fed-cm',
   'best-practices',
   'api-reference',
+  'libraries',
 ];
 
 /** Get the compiled markdown of a doc and its frontmatter */

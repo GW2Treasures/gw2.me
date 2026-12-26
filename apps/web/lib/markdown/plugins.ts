@@ -98,8 +98,8 @@ export function rehypeUnwrapParagraph() {
   });
 }
 
-/** Makes "Type" columns of tables small and removes the border of code in them */
-export function rehypeTypeColumn() {
+/** Applies special styles to columns of tables, depending on the text of the header */
+export function rehypeTableColumns() {
   return (tree: HastRoot) => visit(tree, 'element', (table) => {
     if(table.tagName !== 'table') {
       return;
@@ -112,23 +112,36 @@ export function rehypeTypeColumn() {
       }
     });
 
-    const [header, ...body] = rows;
-    const column = header.findIndex((cell) => getText(cell) === 'Type');
+    const [headers, ...body] = rows;
 
-    if(column === -1) {
-      return;
-    }
+    headers.forEach((header, column) => {
+      const cells = body.map((row) => row[column]);
 
-    header[column].properties.small = true;
+      switch(getText(header)) {
+        // small column, code has no border
+        case 'Type':
+          header.properties.small = true;
+          setCodeProperty(cells, 'borderless');
+          break;
 
-    for(const row of body) {
-      visit(row[column], 'element', (code) => {
-        if(code.tagName === 'code') {
-          code.properties.borderless = true;
-        }
-      });
-    }
+        // small column with row headers
+        case 'Language':
+          header.properties.small = true;
+          cells.forEach((cell) => { cell.tagName = 'th'; });
+          break;
+      }
+    });
   });
+}
+
+function setCodeProperty(cells: Element[], property: string) {
+  for(const cell of cells) {
+    visit(cell, 'element', (code) => {
+      if(code.tagName === 'code') {
+        code.properties[property] = true;
+      }
+    });
+  }
 }
 
 function getText(element: Element): string {
@@ -149,5 +162,5 @@ export const remarkPlugins = [
 export const rehypePlugins = [
   rehypeCodeBlock,
   rehypeUnwrapParagraph,
-  rehypeTypeColumn,
+  rehypeTableColumns,
 ];
