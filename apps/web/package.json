@@ -50,7 +50,7 @@
     "@types/react-dom": "19.3.0",
     "@typescript/lib-dom": "npm:@types/web@0.0.369",
     "@vitejs/plugin-react": "6.4.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "vitest-mock-extended": "6.0.1"
