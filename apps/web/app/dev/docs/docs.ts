@@ -10,6 +10,7 @@ export const docSlugs = [
   'users',
   'scopes',
   'fed-cm',
+  'best-practices',
 ];
 
 /** Get the compiled markdown of a doc and its frontmatter */
