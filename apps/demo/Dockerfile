@@ -3,7 +3,7 @@ ARG node_version=26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bc
 # renovate: datasource=npm packageName=turbo
 ARG turbo_version=2.11.17
 # renovate: datasource=npm packageName=pnpm
-ARG pnpm_version=12.30.1
+ARG pnpm_version=12.31.0
 
 FROM --platform=$BUILDPLATFORM node:${node_version} AS source
 ARG turbo_version
