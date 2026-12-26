@@ -37,7 +37,7 @@ export default async function HomePage() {
             <div className={styles.browserContent}>
               <div className={styles.sectionHeader}>Connect Applications</div>
               <p>Connect your Guild Wars 2 accounts directly to applications. You do not have to create API keys and copy-paste them for every application anymore. If you have multiple accounts, you can simply choose the accounts the application should have access to.</p>
-              <p>You just add an API key once to gw2.me, then for all applications with gw2.me integration it is just one click to authorize access to your Guild Wars 2 accounts. You review the requested permissions and authorize them using the secure OAuth 2 protocol. The application will only receive the permissions you granted, and never receive your API key.</p>
+              <p>You just add an API key once to gw2.me, then for all applications with gw2.me integration it is just one click to authorize access to your Guild Wars 2 accounts. You review the requested permissions and authorize them using the secure OAuth 2 protocol. The application will only receive the permissions you granted, and never receive your API key. <Link href="/security">Learn how gw2.me keeps your API key safe</Link>.</p>
               <LinkButton href="/discover" icon="chevron-right" appearance="menu" className={styles.discoverButton}><span>Discover Applications</span></LinkButton>
             </div>
             <div className={styles.authMock}>

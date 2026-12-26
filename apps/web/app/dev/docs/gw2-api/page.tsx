@@ -84,6 +84,12 @@ export default function DevDocsGW2APIPage() {
       </Code>
 
       <p>
+        Users can add API keys with fewer permissions than your application requested. If none of the API keys for the account has all requested permissions,
+        the request fails with status 404 and the error <Code inline>not_found</Code>.
+        Use the <Code inline>permissions</Code> parameter to only request the permissions you need.
+      </p>
+
+      <p>
         It is currently not possible to request multiple subtokens in bulk with one request.
       </p>
     </PageLayout>

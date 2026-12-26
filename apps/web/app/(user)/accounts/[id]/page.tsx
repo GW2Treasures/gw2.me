@@ -105,7 +105,8 @@ export default async function AccountPage({ params }: PageProps<'/accounts/[id]'
 
       {(!hasApiTokenWithRequiredPermissions(account.apiTokens, allPermissions)) && (
         <Notice>
-          None of your API keys contains all permissions. It is recommended to grant all permissions, as some applications may require them. Authorized applications will still only be able to access the data you allow them to.
+          None of your API keys contains all permissions. Applications that need a missing permission might not work with this account.
+          Even if your API key has all permissions, applications can only access the data you allow them to. <Link href="/security#permissions">Learn more</Link>
         </Notice>
       )}
 

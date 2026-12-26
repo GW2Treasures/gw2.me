@@ -2,12 +2,14 @@ import { PageLayout } from '@/components/Layout/PageLayout';
 import { PageTitle } from '@/components/Layout/PageTitle';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { List } from '@gw2treasures/ui/components/Layout/List';
+import { ExternalLink } from '@gw2treasures/ui/components/Link/ExternalLink';
+import Link from 'next/link';
 
 export default function PrivacyPage() {
   return (
     <PageLayout thin>
       <PageTitle>Privacy Policy</PageTitle>
-      <p>Last updated October 22, 2023</p>
+      <p>Last updated December 26, 2026</p>
 
       <p>At gw2.me one of our main priorities is the privacy of our visitors. This Privacy Policy document contains types of information that is collected and recorded by gw2.me and how we use it.</p>
 
@@ -25,6 +27,8 @@ export default function PrivacyPage() {
       <p>If you contact us directly, we may receive additional information about you such as your name, email address, phone number, the contents of the message and/or attachments you may send us, and any other information you may choose to provide.</p>
       <p>When you register for an Account, we may ask for your contact information, including items such as username and email address.</p>
 
+      <p>When you log in with a login provider (for example Discord or Google), we store the account ID, name, and access token we receive from the provider, and your email address if the provider shares it with us. When you use a passkey, we store its public key. For each login we store a session, including the name of your browser and operating system.</p>
+
       <Headline id="use">How we use your information</Headline>
 
       <p>We use the information we collect in various ways, including to:</p>
@@ -38,6 +42,17 @@ export default function PrivacyPage() {
         <li>Send you emails</li>
         <li>Find and prevent fraud</li>
       </List>
+
+      <Headline id="gw2">Guild Wars 2 Accounts and API Keys</Headline>
+
+      <p>If you choose to add a Guild Wars 2 API key to your Account, we collect and store the API key, including its name and permissions, as well as the name and ID of the associated Guild Wars 2 account. We use this information to access the official Guild Wars 2 API on your behalf, including to verify your ownership of the Guild Wars 2 account and to issue temporary access tokens to third-party applications you have authorized.</p>
+      <p>You may delete your API keys from gw2.me at any time. To permanently invalidate an API key, you must also delete it on your <ExternalLink href="https://account.arena.net/applications">Guild Wars 2 Account Page</ExternalLink>.</p>
+
+      <Headline id="sharing">Disclosure to Third-Party Applications and Other Users</Headline>
+
+      <p>We disclose your information to third-party applications only if you have authorized the respective application. The disclosed information is limited to the information listed at the time of authorization and the Guild Wars 2 accounts you selected, and may include your username, email address, Guild Wars 2 account names, and temporary access to the Guild Wars 2 API. We do not disclose your API keys to third-party applications. We store a record of your authorizations, including the permissions and accounts you approved, and any settings the application stores on your behalf.</p>
+      <p>If you choose to share a Guild Wars 2 account with another user of gw2.me, that user may authorize third-party applications to access the data of the shared account. We do not disclose your API keys to other users.</p>
+      <p>You may revoke the access of applications and other users at any time. Revoking access does not affect information that has already been disclosed. The use of such information by third-party applications is subject to their respective privacy policies. For more information, please refer to our <Link href="/security">Security &amp; Trust</Link> page.</p>
 
       <Headline id="log">Log Files</Headline>
 

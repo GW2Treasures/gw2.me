@@ -22,6 +22,7 @@ export default function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/dev/docs/branding',
     '/dev/docs/api-reference',
     '/dev/docs/libraries',
+    '/security',
     '/legal',
     '/privacy',
   ];

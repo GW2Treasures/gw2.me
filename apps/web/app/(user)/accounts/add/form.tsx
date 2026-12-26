@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import Link from 'next/link';
 import { Steps } from '@/components/Steps/Steps';
 import { LinkButton } from '@gw2treasures/ui/components/Form/Button';
 import { TextInput } from '@gw2treasures/ui/components/Form/TextInput';
@@ -27,7 +28,7 @@ export const AccountAddForm: FC<AccountAddFormProps> = async ({ returnTo, requir
           <div>
             Generate a new API key
             <div style={{ marginTop: 8 }}>
-              It is recommended to grant all permissions, authorized applications will still only be able to access the data you allow them to.
+              Select all permissions (recommended). You choose later what each application can access. <Link href="/security#permissions" target="_blank">Why?</Link>
             </div>
             <div style={{ marginTop: 8, color: 'var(--color-text-muted)' }}>
               <FlexRow wrap>Optional: Verify account ownership by using this API key name: <FlexRow><Code inline>{apiKeyName}</Code> <CopyButton copy={apiKeyName} iconOnly icon="copy"/></FlexRow></FlexRow>
@@ -50,12 +51,9 @@ export const AccountAddForm: FC<AccountAddFormProps> = async ({ returnTo, requir
             {returnTo && (<LinkButton href={returnTo}>Cancel</LinkButton>)}
             <SubmitButton type="submit" icon="key-add">Add API key</SubmitButton>
           </FlexRow>
-          <ul style={{ color: 'var(--color-text-muted)', lineHeight: 1.5, fontSize: 14, listStyle: 'none', padding: 0, marginTop: 16 }}>
-            <li>gw2.me will only be able to read data of your account provided by the official API.</li>
-            <li>gw2.me will NOT be able to write any data to your account.</li>
-            <li>gw2.me will NOT share your API key with any 3rd party.</li>
-            <li>You can remove access at any time by deleting the API key.</li>
-          </ul>
+          <p style={{ color: 'var(--color-text-muted)', lineHeight: 1.5, fontSize: 14, margin: '16px 0 0' }}>
+            API keys are read-only and gw2.me never shares yours with applications. <Link href="/security" target="_blank">Learn more</Link>
+          </p>
         </div>
       </Steps>
     </Form>
