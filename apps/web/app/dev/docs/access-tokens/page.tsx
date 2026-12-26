@@ -69,7 +69,7 @@ export default function DevDocsAccessTokensPage() {
             <td><Code inline borderless>&quot;none&quot; | &quot;consent&quot;</Code></td>
             <td>
               <List>
-                <li><Code inline>none</Code> - no consent screen will be shown. If the user is not already authenticated this will return an error.</li>
+                <li><Code inline>none</Code> - no consent screen will be shown. If the user is not logged in or has not previously authorized all requested scopes, this will return an error.</li>
                 <li><Code inline>consent</Code> - always display a consent screen.</li>
                 <li>If no value is specified and the user has not previously authorized access, the user will be shown a consent screen. Subsequent requests will not show the consent screen.</li>
               </List>

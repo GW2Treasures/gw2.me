@@ -120,7 +120,7 @@ export default function DevDocsRegisterAppPage() {
       <p>Confidential applications can use a Refresh Token to get a new access tokens after they expire.</p>
 
       <p><b>Public applications</b> cannot hold secrets securely.</p>
-      <p>Public applications will not be able to refresh expired access tokens. Instead they will have to get the user to reauthorize the application. They are also required to use PKCE during the authorization flow.</p>
+      <p>Public applications will not be able to refresh expired access tokens. Instead they have to send the user through the authorization flow again, which usually <Link href="/dev/docs/refresh-tokens#public-applications">does not require any user interaction</Link>. They are also required to use PKCE during the authorization flow.</p>
 
       <p>These are examples for public applications:</p>
       <List>
