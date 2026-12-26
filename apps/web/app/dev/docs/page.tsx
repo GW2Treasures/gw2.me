@@ -69,7 +69,7 @@ export default function Docs() {
       <List>
         <li>User don&apos;t have to handle API keys for every application, instead they just have to <b>setup gw2.me once.</b></li>
         <li>gw2.me generates <b>secure subtokens</b> with the specific scopes requested by the application.</li>
-        <li>gw2.me also handles all <b>errors</b> around invalid API keys, so applications always receive valid API keys.</li>
+        <li>gw2.me <b>stores and monitors the API keys</b>, so applications never have to handle them.</li>
         <li>
           Instead of instructing the user how to generate API keys and which permissions are required,
           applications can instead just include a <b>Login with gw2.me</b> button.
@@ -78,8 +78,8 @@ export default function Docs() {
           Users can review and <b>revoke access</b> to any application at any point, which is often not possible with API keys because
           users tend to reuse the same API key for multiple applications.
         </li>
+        <li>gw2.me is <b>open source and transparent</b> about what it stores and what applications can access. Learn more on the <Link href="/security">Security &amp; Trust</Link> page.</li>
       </List>
-
 
       <Headline id="support">Support</Headline>
 

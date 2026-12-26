@@ -61,13 +61,14 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
             <div className={styles.copyright}><b>gw2.me</b> by <a href="https://gw2treasures.com/">gw2treasures.com</a> © {new Date().getFullYear()}</div>
             <div className={styles.footerLinks}>
               <Link href="/dev/docs">Developer Documentation</Link>
+              <Link href="/security">Security &amp; Trust</Link>
               <Link href="/legal">Legal Notice</Link>
               <Link href="/privacy">Privacy Policy</Link>
             </div>
           </div>
         </div>
         <div className={styles.disclaimer}>
-          <p>This site is not affiliated with ArenaNet, Guild Wars 2, or any of their partners. All copyrights reserved to their respective owners.</p>
+          <p>gw2treasures.com is an official ArenaNet Partner. This site is operated independently and is not run or endorsed by ArenaNet. All copyrights reserved to their respective owners.</p>
           <p>© ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Guild Wars 2: Heart of Thorns, Guild Wars 2: Path of Fire, Guild Wars 2: End of Dragons, and Guild Wars 2: Secrets of the Obscure and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation.</p>
         </div>
       </body>
