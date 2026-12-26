@@ -1,8 +1,11 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 
-/** Slugs of all docs in `_content` */
-export const docSlugs = ['access-tokens'];
+/** Slugs of all docs in `_content`, except for the index */
+export const docSlugs = [
+  'manage-apps',
+  'access-tokens',
+];
 
 /** Get the compiled markdown of a doc and its frontmatter */
 export function getDoc(slug: string) {

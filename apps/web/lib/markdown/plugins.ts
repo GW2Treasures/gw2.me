@@ -82,6 +82,22 @@ export function rehypeCodeBlock() {
   });
 }
 
+/** Removes the paragraph (and its margin) around the content of list items and notices with a single paragraph */
+export function rehypeUnwrapParagraph() {
+  return (tree: HastRoot) => visit(tree, 'element', (element) => {
+    if(element.tagName !== 'li' && element.tagName !== 'notice') {
+      return;
+    }
+
+    // ignore line breaks
+    const [child, ...rest] = element.children.filter((node) => node.type !== 'text' || node.value.trim() !== '');
+
+    if(child?.type === 'element' && child.tagName === 'p' && rest.length === 0) {
+      element.children = child.children;
+    }
+  });
+}
+
 /** Makes "Type" columns of tables small and removes the border of code in them */
 export function rehypeTypeColumn() {
   return (tree: HastRoot) => visit(tree, 'element', (table) => {
@@ -132,5 +148,6 @@ export const remarkPlugins = [
 
 export const rehypePlugins = [
   rehypeCodeBlock,
+  rehypeUnwrapParagraph,
   rehypeTypeColumn,
 ];

@@ -29,8 +29,8 @@ describe('markdown plugins', () => {
   });
 
   it('transforms alerts to notices', async () => {
-    expect((await compile('> [!WARNING]\n> Keep it **secret**')).html).toBe('<notice type="warning">\n<p>Keep it <strong>secret</strong></p>\n</notice>');
-    expect((await compile('> [!NOTE]\n>\n> Text')).html).toBe('<notice type="info">\n<p>Text</p>\n</notice>');
+    expect((await compile('> [!WARNING]\n> Keep it **secret**')).html).toBe('<notice type="warning">Keep it <strong>secret</strong></notice>');
+    expect((await compile('> [!NOTE]\n>\n> Text')).html).toBe('<notice type="info">Text</notice>');
   });
 
   it('fails for unknown alerts', async () => {
@@ -44,6 +44,12 @@ describe('markdown plugins', () => {
   it('transforms fenced code', async () => {
     expect((await compile('```url highlight=a,b\nhttps://example.com\n```')).html).toBe('<codeblock language="url" highlight="a,b" code="https://example.com"></codeblock>');
     expect((await compile('```\na\n\nb\n```')).html).toBe('<codeblock code="a\n\nb"></codeblock>');
+  });
+
+  it('only unwraps single paragraphs in lists', async () => {
+    const { html } = await compile('- a\n\n- b\n\n  c');
+
+    expect(html).toBe('<ul>\n<li>a</li>\n<li>\n<p>b</p>\n<p>c</p>\n</li>\n</ul>');
   });
 
   it('marks type columns', async () => {
