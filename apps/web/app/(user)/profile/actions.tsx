@@ -4,21 +4,21 @@ import { createAction } from '@/lib/actions';
 import { database } from '@/lib/database';
 import { Prisma } from '@gw2me/database';
 import { getFormDataString } from '@/lib/form-data';
-import { getSession } from '@/lib/session';
+import { getActiveSession, getSession } from '@/lib/session';
 import { revalidatePath } from 'next/cache';
 import { SignalPasskeys } from '@/components/Passkey/SignalPasskeys';
 import { resendEmailVerificationMail } from '@/lib/mail/email-verification';
 import { accessCookie } from '@/lib/cookie';
 import { createSessionJwt } from '@/lib/session-jwt';
 import { cookies } from 'next/headers';
-import { sessionValidWhere } from '@/lib/session-expiry';
 
 // setup regex to test username
 const usernameRegex = /^[a-z0-9._-]{2,32}$/i;
 
 export const updateSettings = createAction(async (_, formData) => {
-  // get current user
-  const session = await getSession();
+  // get current user. A new session JWT is issued below, so make sure the session wasn't revoked in the meantime
+  // (otherwise renaming could keep a revoked session alive)
+  const session = await getActiveSession();
 
   if(!session) {
     return { error: 'Not logged in' };
@@ -41,17 +41,6 @@ export const updateSettings = createAction(async (_, formData) => {
 
   if(userExists) {
     return { error: 'Invalid username. The username is already taken.' };
-  }
-
-  // a new session JWT is issued below, so make sure the session wasn't revoked in the meantime
-  // (otherwise renaming could keep a revoked session alive)
-  const validSession = await db.userSession.findFirst({
-    where: { id: session.id, userId: session.userId, ...sessionValidWhere(new Date()) },
-    select: { id: true }
-  });
-
-  if(!validSession) {
-    return { error: 'Not logged in' };
   }
 
   // save

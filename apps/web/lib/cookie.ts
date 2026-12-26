@@ -122,6 +122,9 @@ export async function deleteLoginErrorCookie(cookieStore: DeletableCookies) {
   cookieStore.delete(await loginErrorCookieAttributes());
 }
 
+/** How long a user has to complete the login at the provider (in seconds) */
+export const LOGIN_REQUEST_LIFETIME = 10 * 60;
+
 const LoginStateCookiePrefix = '__Host-gw2me-login-';
 
 export function loginStateCookieName(state: string): string {
@@ -144,7 +147,7 @@ export function loginStateCookie(state: string, returnTo: string | undefined): R
     priority: 'high',
     path: '/',
     secure: true,
-    maxAge: 600,
+    maxAge: LOGIN_REQUEST_LIFETIME,
   };
 }
 

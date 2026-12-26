@@ -79,11 +79,16 @@ export const shareAccount = createAction(async function shareAccount(_, formData
   // find account
   const account = await db.account.findUnique({
     where: { id: accountId, userId: owner.id },
-    select: { id: true, accountName: true, shares: { select: { userId: true }}}
+    select: { id: true, accountName: true, verified: true, shares: { select: { userId: true }}}
   });
 
   if(!account) {
     return { error: 'Account not found' };
+  }
+
+  // only verified accounts can be shared
+  if(!account.verified) {
+    return { error: 'You have to verify your account ownership before you can share this account.' };
   }
 
   // find user
