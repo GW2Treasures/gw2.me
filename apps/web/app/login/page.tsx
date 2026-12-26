@@ -4,6 +4,7 @@ import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { Notice } from '@gw2treasures/ui/components/Notice/Notice';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { LoginForm } from './form';
+import { SetLoggedOutStatus } from './SetLoggedOutStatus';
 import { cookies } from 'next/headers';
 import { getSafeReturnTo } from '@/lib/return-to';
 
@@ -26,7 +27,10 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       <Headline id="login">Login</Headline>
 
       {cookieStore.has('logout') && (
-        <Notice>Logout successful</Notice>
+        <>
+          <Notice>Logout successful</Notice>
+          <SetLoggedOutStatus/>
+        </>
       )}
 
       <LoginForm returnTo={returnTo}/>

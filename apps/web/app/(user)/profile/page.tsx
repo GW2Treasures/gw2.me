@@ -14,6 +14,7 @@ import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { SubmitButton } from '@gw2treasures/ui/components/Form/Buttons/SubmitButton';
 import { updateEmails, updateSettings } from './actions';
+import { logout } from '@/app/logout/action';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
 import { Icon } from '@gw2treasures/ui';
 
@@ -39,9 +40,13 @@ export default async function ProfilePage() {
 
   return (
     <PageLayout>
-      <Headline id="profile" actions={<form action="/logout" method="POST"><SubmitButton icon="logout">Logout</SubmitButton></form>}>
-        {user.name}
-      </Headline>
+      <Form action={logout}>
+        <div style={{ marginBottom: 16 }}>
+          <Headline id="profile" actions={<SubmitButton icon="logout">Logout</SubmitButton>}>
+            {user.name}
+          </Headline>
+        </div>
+      </Form>
 
       <p>Thank you for signing up to gw2.me.</p>
 
