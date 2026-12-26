@@ -8,6 +8,7 @@ export const docSlugs = [
   'refresh-tokens',
   'gw2-api',
   'users',
+  'scopes',
 ];
 
 /** Get the compiled markdown of a doc and its frontmatter */
