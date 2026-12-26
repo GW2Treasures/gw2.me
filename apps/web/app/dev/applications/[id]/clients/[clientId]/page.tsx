@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { notFound } from 'next/navigation';
@@ -27,7 +28,7 @@ export default async function EditApplicationPage({ params }: PageProps<'/dev/ap
 
   return (
     <>
-      <p>Check the <a href="/dev/docs/manage-apps#client">documentation</a> for more information on how to manage your OAuth2 clients.</p>
+      <p>Check the <Link href="/dev/docs/manage-apps#client">documentation</Link> for more information on how to manage your OAuth2 clients.</p>
 
       <ClientForm applicationId={applicationId} client={client}
         editApplicationAction={editOAuth2Client.bind(null, applicationId, client.id)}

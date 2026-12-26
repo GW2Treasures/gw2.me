@@ -28,7 +28,7 @@ export default async function ClientsPage({ params }: PageProps<'/dev/applicatio
 
   return (
     <>
-      <p>Check the <a href="/dev/docs/manage-apps#client">documentation</a> for more information on how to manage your OAuth2 clients.</p>
+      <p>Check the <Link href="/dev/docs/manage-apps#client">documentation</Link> for more information on how to manage your OAuth2 clients.</p>
 
       <div className={styles.clients}>
         {clients.map((client) => (

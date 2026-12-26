@@ -12,6 +12,9 @@ const withMDX = createMDX({
   options: { remarkPlugins, rehypePlugins },
 });
 
+/** Matches requests with `Accept: text/markdown`, which browsers never send */
+const acceptsMarkdown = { type: 'header' as const, key: 'accept', value: '(.*)text/markdown(.*)' };
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, '../../'),
   transpilePackages: ['@gw2treasures/ui'],
@@ -47,6 +50,13 @@ const nextConfig: NextConfig = {
     { source: '/dev/docs/register-app', destination: '/dev/docs/manage-apps', permanent: true },
   ],
 
+  // eslint-disable-next-line require-await
+  rewrites: async () => [
+    // raw markdown of the docs
+    { source: '/dev/docs/:slug.md', destination: '/dev/docs/md/:slug' },
+    // agents can request markdown at the normal URL (docs that are not converted to markdown yet still return HTML)
+    { source: '/dev/docs/:slug', destination: '/dev/docs/md/:slug', has: [acceptsMarkdown] },
+  ],
 };
 
 export default async function config(phase: string): Promise<NextConfig> {
@@ -86,6 +96,12 @@ export default async function config(phase: string): Promise<NextConfig> {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'same-origin' },
         ],
+      },
+      {
+        // the response depends on the `Accept` header. Not all shared caches support `Vary`, so they must not store the markdown for this URL.
+        source: '/dev/docs/:slug',
+        has: [acceptsMarkdown],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache' }],
       },
     ],
   });
