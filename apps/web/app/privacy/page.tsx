@@ -11,36 +11,35 @@ export default function PrivacyPage() {
       <PageTitle>Privacy Policy</PageTitle>
       <p>Last updated December 26, 2026</p>
 
-      <p>At gw2.me one of our main priorities is the privacy of our visitors. This Privacy Policy document contains types of information that is collected and recorded by gw2.me and how we use it.</p>
-
-      <p>If you have additional questions or require more information about our Privacy Policy, do not hesitate to contact us.</p>
-
-      <p>This Privacy Policy applies only to our online activities and is valid for visitors to our website with regards to the information that they shared and/or collect in gw2.me. This policy is not applicable to any information collected offline or via channels other than this website.</p>
-
-      <Headline id="consent">Consent</Headline>
-
-      <p>By using our website, you hereby consent to our Privacy Policy and agree to its terms.</p>
+      <p>This Privacy Policy explains which personal data gw2.me collects, how we use it, and which rights you have. It applies to the website gw2.me and its APIs. It does not apply to other websites or to third-party applications that use gw2.me.</p>
 
       <Headline id="info">Information we collect</Headline>
 
-      <p>The personal information that you are asked to provide, and the reasons why you are asked to provide it, will be made clear to you at the point we ask you to provide your personal information.</p>
-      <p>If you contact us directly, we may receive additional information about you such as your name, email address, phone number, the contents of the message and/or attachments you may send us, and any other information you may choose to provide.</p>
-      <p>When you register for an Account, we may ask for your contact information, including items such as username and email address.</p>
-
-      <p>When you log in with a login provider (for example Discord or Google), we store the account ID, name, and access token we receive from the provider, and your email address if the provider shares it with us. When you use a passkey, we store its public key. For each login we store a session, including the name of your browser and operating system.</p>
+      <p>When you register for an Account, we collect and store your username and, if you or your login provider provide it, your email address. Providing an email address is optional, but some third-party applications may require it.</p>
+      <p>When you log in using a login provider (Discord, GitHub, Google, Steam, or Epic Games), we store the account ID, name, and access token we receive from the provider. When you log in using a passkey, we store its public key and related technical information. For each login we store a session, including the name of your browser and operating system and the time of last use.</p>
+      <p>If you register your own application, we store the information you provide about it. Your username is displayed to users as the owner of the application.</p>
+      <p>If you contact us directly, we receive your email address, the contents of your message, and any other information you choose to provide.</p>
 
       <Headline id="use">How we use your information</Headline>
 
-      <p>We use the information we collect in various ways, including to:</p>
+      <p>We use the information we collect to:</p>
 
       <List>
-        <li>Provide, operate, and maintain our website</li>
-        <li>Improve, personalize, and expand our website</li>
-        <li>Understand and analyze how you use our website</li>
-        <li>Develop new products, services, features, and functionality</li>
-        <li>Communicate with you, either directly or through one of our partners, including for customer service, to provide you with updates and other information relating to the website, and for marketing and promotional purposes</li>
-        <li>Send you emails</li>
-        <li>Find and prevent fraud</li>
+        <li>Provide, operate, and maintain gw2.me, including your Account and the authorization of third-party applications</li>
+        <li>Send you emails required for the service, for example to verify your email address or to inform you about accounts shared with you</li>
+        <li>Respond to your requests</li>
+        <li>Find and fix problems, and prevent abuse</li>
+      </List>
+
+      <p>We do not use your information for advertising or marketing, and we do not sell it. We do not use automated decision-making or profiling.</p>
+
+      <Headline id="legal-basis">Legal Basis</Headline>
+
+      <p>We process your information on the following legal bases:</p>
+
+      <List>
+        <li><b>Performance of a contract (Art. 6 (1) (b) GDPR):</b> to provide your Account and the features you use, including access to the Guild Wars 2 API and the disclosure to third-party applications you have authorized.</li>
+        <li><b>Legitimate interests (Art. 6 (1) (f) GDPR):</b> to operate gw2.me securely and reliably, to find and fix problems, to prevent abuse, and to respond to your requests.</li>
       </List>
 
       <Headline id="gw2">Guild Wars 2 Accounts and API Keys</Headline>
@@ -54,57 +53,64 @@ export default function PrivacyPage() {
       <p>If you choose to share a Guild Wars 2 account with another user of gw2.me, that user may authorize third-party applications to access the data of the shared account. We do not disclose your API keys to other users.</p>
       <p>You may revoke the access of applications and other users at any time. Revoking access does not affect information that has already been disclosed. The use of such information by third-party applications is subject to their respective privacy policies. For more information, please refer to our <Link href="/security">Security &amp; Trust</Link> page.</p>
 
+      <Headline id="recipients">Service Providers and Other Recipients</Headline>
+
+      <p>We use service providers to operate gw2.me, who process personal data on our behalf. This includes providers for hosting and email delivery, and Cloudflare, which processes all requests to our website, including your IP address, to deliver and protect it.</p>
+      <p>When you use a login provider, you are redirected to its website, and the provider learns that you are logging in to gw2.me. When we access the official Guild Wars 2 API, your API key is transmitted to ArenaNet, who issued it. The respective privacy policies of these providers apply.</p>
+      <p>Some of these recipients may process personal data outside of the European Union, in particular in the United States. Where required, such transfers are based on an adequacy decision of the European Commission or on standard contractual clauses.</p>
+
       <Headline id="log">Log Files</Headline>
 
-      <p>gw2.me follows a standard procedure of using log files. These files log visitors when they visit websites. All hosting companies do this and a part of hosting services&apos; analytics. The information collected by log files include internet protocol (IP) addresses, browser type, Internet Service Provider (ISP), date and time stamp, referring/exit pages, and possibly the number of clicks. These are not linked to any information that is personally identifiable. The purpose of the information is for analyzing trends, administering the site, tracking users&apos; movement on the website, and gathering demographic information.</p>
+      <p>gw2.me uses log files to operate the website, to find and fix problems, and to prevent abuse. The information collected in log files may include IP addresses, browser type, date and time, requested pages, and technical information about the requests processed by gw2.me.</p>
 
-      <Headline id="cookies">Cookies and Web Beacons</Headline>
+      <Headline id="cookies">Cookies</Headline>
 
-      <p>Like any other website, gw2.me uses &quot;cookies&quot;. These cookies are used to store information essential to operating this website.</p>
+      <p>gw2.me only uses cookies that are strictly necessary to operate the website. We do not use cookies for analytics or advertising. The following information is stored in cookies:</p>
 
+      <List>
+        <li>Your current session, to keep you logged in (up to one year after your last visit)</li>
+        <li>The user you last logged in as, to simplify your next login (up to one year)</li>
+        <li>The state of a login in progress and login errors (up to 10 minutes)</li>
+      </List>
 
-      <Headline id="third-party">Third Party Privacy Policies</Headline>
+      <Headline id="retention">Retention</Headline>
 
-      <p>gw2.me&apos;s Privacy Policy does not apply to other advertisers or websites. Thus, we are advising you to consult the respective Privacy Policies of these third-parties for more detailed information. It may include their practices and instructions about how to opt-out of certain options. </p>
+      <p>We store the information associated with your Account for as long as your Account exists, unless you remove it earlier. Sessions expire if they have not been used for one year. Log files are retained separately for as long as required for the purposes described above, and may contain information you have already removed from your Account.</p>
+      <p>To delete your Account, please contact us at <a href="mailto:support@gw2treasures.com">support@gw2treasures.com</a>.</p>
 
-      <Headline id="ccpa">CCPA Privacy Rights (Do Not Sell My Personal Information)</Headline>
+      <Headline id="gdpr">Your Data Protection Rights</Headline>
 
-      <p>Under the CCPA, among other rights, California consumers have the right to:</p>
-      <p>Request that a business that collects a consumer&apos;s personal data disclose the categories and specific pieces of personal data that a business has collected about consumers.</p>
-      <p>Request that a business delete any personal data about the consumer that a business has collected.</p>
-      <p>Request that a business that sells a consumer&apos;s personal data, not sell the consumer&apos;s personal data.</p>
-      <p>If you make a request, we have one month to respond to you. If you would like to exercise any of these rights, please contact us.</p>
+      <p>Under the GDPR, you have the following rights regarding your personal data:</p>
 
-      <Headline id="gdpr">GDPR Data Protection Rights</Headline>
+      <List>
+        <li><b>Access (Art. 15):</b> You may request information about and a copy of your personal data.</li>
+        <li><b>Rectification (Art. 16):</b> You may request that we correct inaccurate or complete incomplete personal data.</li>
+        <li><b>Erasure (Art. 17):</b> You may request that we erase your personal data, under certain conditions.</li>
+        <li><b>Restriction of processing (Art. 18):</b> You may request that we restrict the processing of your personal data, under certain conditions.</li>
+        <li><b>Data portability (Art. 20):</b> You may request to receive the personal data you provided in a machine-readable format, or to have it transferred to another organization, under certain conditions.</li>
+        <li><b>Objection (Art. 21):</b> You may object, on grounds relating to your particular situation, to the processing of your personal data based on legitimate interests.</li>
+      </List>
 
-      <p>We would like to make sure you are fully aware of all of your data protection rights. Every user is entitled to the following:</p>
-      <p>The right to access – You have the right to request copies of your personal data. We may charge you a small fee for this service.</p>
-      <p>The right to rectification – You have the right to request that we correct any information you believe is inaccurate. You also have the right to request that we complete the information you believe is incomplete.</p>
-      <p>The right to erasure – You have the right to request that we erase your personal data, under certain conditions.</p>
-      <p>The right to restrict processing – You have the right to request that we restrict the processing of your personal data, under certain conditions.</p>
-      <p>The right to object to processing – You have the right to object to our processing of your personal data, under certain conditions.</p>
-      <p>The right to data portability – You have the right to request that we transfer the data that we have collected to another organization, or directly to you, under certain conditions.</p>
-      <p>If you make a request, we have one month to respond to you. If you would like to exercise any of these rights, please contact us.</p>
+      <p>To exercise any of these rights, please contact us. Requests are free of charge, and we will respond within one month. You can exercise these rights regardless of where you live.</p>
+      <p>You also have the right to lodge a complaint with a data protection supervisory authority, in particular in the member state of your residence, your place of work, or the place of the alleged infringement.</p>
 
       <Headline id="children">Children&apos;s Information</Headline>
 
-      <p>Another part of our priority is adding protection for children while using the internet. We encourage parents and guardians to observe, participate in, and/or monitor and guide their online activity.</p>
-
-      <p>gw2.me does not knowingly collect any Personal Identifiable Information from children under the age of 13. If you think that your child provided this kind of information on our website, we strongly encourage you to contact us immediately and we will do our best efforts to promptly remove such information from our records.</p>
+      <p>gw2.me is not directed at children under the age of 13, and we do not knowingly collect their personal data. If you believe that your child has provided us with personal data, please contact us, and we will promptly delete it.</p>
 
       <Headline id="changes">Changes to This Privacy Policy</Headline>
 
-      <p>We may update our Privacy Policy from time to time. Thus, we advise you to review this page periodically for any changes. We will notify you of any changes by posting the new Privacy Policy on this page. These changes are effective immediately, after they are posted on this page.</p>
+      <p>We may update this Privacy Policy from time to time by posting the new version on this page. The date of the last update is shown at the top. We will inform you about material changes in an appropriate manner before they take effect.</p>
 
       <Headline id="contact">Contact Us</Headline>
 
-      <p>If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us at <a href="mailto:support@gw2treasures.com">support@gw2treasures.com</a>.</p>
+      <p>If you have any questions about this Privacy Policy, please contact us at <a href="mailto:support@gw2treasures.com">support@gw2treasures.com</a>.</p>
     </PageLayout>
   );
 }
 
 export const metadata = {
   title: 'Privacy Policy',
-  description: 'Learn what information gw2.me collects, how it is used, and your rights under GDPR and CCPA.',
+  description: 'Learn what information gw2.me collects, how it is used, and your data protection rights.',
   alternates: { canonical: '/privacy' },
 };
