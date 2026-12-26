@@ -30,5 +30,5 @@ export async function revokeAccess(_: FormState, formData: FormData): Promise<Fo
 
   revalidatePath('/applications');
 
-  return { success: 'Access revoked. The application might still be able to access the Guild Wars 2 API for up to 10 minutes.' };
+  return { success: 'Access revoked. The application might still be able to access the Guild Wars 2 API for up to 15 minutes.' };
 }
