@@ -9,6 +9,7 @@ export const docSlugs = [
   'gw2-api',
   'users',
   'scopes',
+  'fed-cm',
 ];
 
 /** Get the compiled markdown of a doc and its frontmatter */
