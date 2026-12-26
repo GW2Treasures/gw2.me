@@ -39,7 +39,7 @@
   "devDependencies": {
     "@gw2treasures/tsconfig": "0.0.1",
     "@types/node": "26.6.12",
-    "prisma": "7.10.1",
+    "prisma": "8.0.1",
     "typescript": "7.1.2"
   }
 }
