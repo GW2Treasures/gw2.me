@@ -39,12 +39,11 @@ const isSessionlessPath = matchPathname([
 ]);
 
 /**
- * Paths that send their own `Set-Login` header (login callback, logout).
+ * Paths that send their own `Set-Login` header (login callback).
  * Next keeps the proxy's header if both set it, so the proxy must not send `logged-out` there.
  */
 const isSetLoginPath = matchPathname([
   '/auth/callback/:provider',
-  '/logout',
 ]);
 
 /**

@@ -97,16 +97,16 @@ describe('proxy', () => {
     expect(response.cookies.get(AccessCookieName)).toMatchObject({ value: '', domain: 'gw2.me', path: '/' });
   });
 
-  it.each(['/auth/callback/discord', '/logout'])('does not send Set-Login if the refresh fails on %s (it sets its own)', async (path) => {
+  it('does not send Set-Login if the refresh fails on the login callback (it sets its own)', async () => {
     vi.mocked(refreshSession).mockResolvedValue({ success: false });
 
-    const response = await runProxy({ path, cookies: { [SessionCookieName]: 'token' }});
+    const response = await runProxy({ path: '/auth/callback/discord', cookies: { [SessionCookieName]: 'token' }});
 
     expect(response.headers.get('Set-Login')).toBeNull();
     expect(response.cookies.get(SessionCookieName)).toMatchObject({ value: '' });
   });
 
-  it.each(['/auth/callback', '/auth/callback/discord/x', '/logoutx'])('sends Set-Login on look-alike path %s', async (path) => {
+  it.each(['/auth/callback', '/auth/callback/discord/x'])('sends Set-Login on look-alike path %s', async (path) => {
     vi.mocked(refreshSession).mockResolvedValue({ success: false });
 
     const response = await runProxy({ path, cookies: { [SessionCookieName]: 'token' }});
@@ -147,7 +147,6 @@ describe('proxy', () => {
     '/oauth2/parx',
     '/fed-cm/accounts',
     '/fed-cm/config.json',
-    '/logout',
     '/icon.svgx',
     '/_next/staticx',
     '/apix',
