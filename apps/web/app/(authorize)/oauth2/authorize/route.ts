@@ -115,7 +115,7 @@ async function validatePushedRequest(params: Partial<AuthorizationUrlRequestUriP
 
   const db = await database();
   const authorizationRequest = await db.authorizationRequest.findUnique({
-    where: { id: authorizationId, type: 'OAuth2_PAR', state: 'Pushed', ...notExpired }
+    where: { id: authorizationId, type: 'OAuth2_PAR', state: 'Pushed', ...notExpired() }
   });
   assert(authorizationRequest, OAuth2ErrorCode.invalid_request, 'Invalid request_uri');
 

@@ -32,7 +32,7 @@ export async function createAuthorizationRequest<T extends AuthorizationRequestT
 export async function cancelAuthorizationRequest(id: string) {
   const db = await database();
   const canceled = await db.authorizationRequest.update({
-    where: { id, state: { in: ['Pending', 'Pushed'] }, ...notExpired },
+    where: { id, state: { in: ['Pending', 'Pushed'] }, ...notExpired() },
     data: {
       state: 'Canceled',
       userId: await getOptionalUserId(),
