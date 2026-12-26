@@ -110,4 +110,15 @@ describe('authorizeInternal', () => {
 
     expect(dbMock.authorization.create.mock.calls[0][0].data.redirectUri).toBe(redirectUri);
   });
+
+  it('only loads requests that are not expired at the time of the call', async () => {
+    const now = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(null);
+    await expect(authorizeInternal('request-id', [], [], undefined)).resolves.toStrictEqual({ error: 'Authorization request not found' });
+
+    expect(dbMock.authorizationRequest.findUnique.mock.calls[0][0].where).toMatchObject({ OR: [{ expiresAt: { gte: now }}, { expiresAt: null }] });
+    vi.useRealTimers();
+  });
 });

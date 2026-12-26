@@ -58,7 +58,7 @@ export async function authorizeInternal(
   const db = await database();
   // get authorization request
   const authorizationRequest = await db.authorizationRequest.findUnique({
-    where: { id, state: 'Pending', ...notExpired },
+    where: { id, state: 'Pending', ...notExpired() },
     include: { client: { select: { applicationId: true }}}
   }) as (AuthorizationRequest & ({ client: { applicationId: string }})) | null;
 

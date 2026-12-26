@@ -16,7 +16,7 @@ const getClients = async (applicationId: string, ownerId: string) => {
   return db.client.findMany({
     where: { applicationId, application: { ownerId }},
     include: {
-      _count: { select: { authorizations: { where: { ...notExpired, type: { in: ['AccessToken', 'RefreshToken'] }}}}}
+      _count: { select: { authorizations: { where: { ...notExpired(), type: { in: ['AccessToken', 'RefreshToken'] }}}}}
     }
   });
 };
