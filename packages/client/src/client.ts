@@ -235,7 +235,7 @@ export class Gw2MeClient {
    * Revokes an access or refresh token, making it invalid for further use.
    */
   async revokeToken({ token }: RevokeTokenParams): Promise<void> {
-    const body = new URLSearchParams({ token });
+    const body = new URLSearchParams({ token, client_id: this.#client.client_id });
 
     const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
 

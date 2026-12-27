@@ -84,6 +84,8 @@ const accessToken = await client.getAccessToken({ code });
 const accessToken = await client.refreshToken({ refresh_token });
 ```
 
+Public clients only receive a refresh token if they use [DPoP](#dpop), and have to pass the `dpop` callback using the same key pair when refreshing.
+
 #### `revokeToken`
 
 `client.revokeToken` can be used to revoke a (access or refresh) token that is no longer needed.
