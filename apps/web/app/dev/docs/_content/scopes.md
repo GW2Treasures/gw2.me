@@ -9,10 +9,10 @@ This is a list of all supported scopes. Scopes with the prefix `gw2:` are Guild 
 
 | Scope | Description |
 | --- | --- |
-| `identify` | Get the username from /api/user |
+| `identify` | Get the user id and username from /api/user |
 | `email` | Include the email in /api/user |
 | `accounts` | Get the list of accounts from /api/accounts. This scope is always implied when any `gw2:*` scope is included. |
-| `accounts.displayName` | Include the user-defined displa name in the account list |
+| `accounts.displayName` | Include the user-defined display name in the account list |
 | `accounts.verified` | Include the account verification status. |
 | `gw2:account` | Guild Wars 2 API subtokens will include the `account` permission |
 | `gw2:inventories` | Guild Wars 2 API subtokens will include the `inventories` permission |

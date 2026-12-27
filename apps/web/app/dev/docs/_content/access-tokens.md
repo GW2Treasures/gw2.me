@@ -74,7 +74,7 @@ Confidential applications have to authenticate themselves using their client sec
 The client secret can either be passed using "Basic" HTTP Authentication (also called `client_secret_basic` in the context of OAuth2),
 using the `client_id` as username and the `client_secret` as password,
 or by using `client_secret_post` auth, passing the `client_secret` as
-body parameter as part of the token response.
+body parameter as part of the token request.
 
 To use [DPoP](#dpop), include a proof in the `DPoP` header. Public applications only receive a refresh token if they use DPoP.
 
