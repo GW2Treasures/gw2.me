@@ -61,7 +61,7 @@ Confidential applications can use a Refresh Token to get a new access tokens aft
 
 **Public applications** cannot hold secrets securely.
 
-Public applications will not be able to refresh expired access tokens. Instead they have to send the user through the authorization flow again, which usually [does not require any user interaction](/dev/docs/refresh-tokens#public-applications). They are also required to use PKCE during the authorization flow.
+Public applications only receive a Refresh Token if they use [DPoP](/dev/docs/access-tokens#dpop). Otherwise they have to send the user through the authorization flow again, which usually [does not require any user interaction](/dev/docs/refresh-tokens#public-applications). They are also required to use PKCE during the authorization flow.
 
 These are examples for public applications:
 

@@ -78,8 +78,11 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
 
       const { clientId, applicationId, userId, scope } = authorization;
 
-      // TODO(dpop): If DPoP (and PKCE) is used allow public clients to create refresh tokens
-      const canCreateRefreshToken = client.type === ClientType.Confidential;
+      // refresh tokens of public clients have to be sender-constrained using DPoP (RFC 9700 §2.2.2)
+      const canCreateRefreshToken = client.type === ClientType.Confidential || dpop !== undefined;
+
+      // refresh tokens of confidential clients are not DPoP-bound, because they are already sender-constrained by the client authentication (RFC 9449 §5)
+      const refreshTokenDpopJkt = client.type === ClientType.Public && dpop ? dpop.jkt : '';
 
       const tokens = await db.$transaction(async (tx) => {
         // mark the code as used, only one request can succeed
@@ -95,7 +98,7 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
         // create refresh token
         const refreshAuthorization = canCreateRefreshToken
           ? await tx.authorization.create({
-              data: { type: AuthorizationType.RefreshToken, clientId, applicationId, userId, scope, token: generateRefreshToken() },
+              data: { type: AuthorizationType.RefreshToken, clientId, applicationId, userId, scope, dpopJkt: refreshTokenDpopJkt, token: generateRefreshToken() },
             })
           : null;
 
@@ -139,9 +142,6 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
     }
 
     case 'refresh_token': {
-      // refresh tokens can only be used by confidential clients
-      assert(client.type === ClientType.Confidential, OAuth2ErrorCode.unauthorized_client, 'refresh_token can only be used by confidential clients');
-
       // get refresh token
       const refresh_token = params['refresh_token'];
       assert(refresh_token, OAuth2ErrorCode.invalid_request, 'Missing refresh_token');
@@ -156,6 +156,9 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
 
       assert(refreshAuthorization, OAuth2ErrorCode.invalid_grant, 'Invalid refresh_token');
       assert(!isExpired(refreshAuthorization.expiresAt), OAuth2ErrorCode.invalid_grant, 'refresh_token expired');
+
+      // public clients can only use DPoP-bound refresh tokens
+      assert(client.type === ClientType.Confidential || refreshAuthorization.dpopJkt, OAuth2ErrorCode.invalid_grant, 'refresh_token is not DPoP-bound');
 
       // DPoP
       const proof = headers.get('dpop');

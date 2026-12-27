@@ -301,9 +301,9 @@ model Authorization {
   applicationGrant ApplicationGrant @relation(fields: [applicationId, userId], references: [applicationId, userId], onDelete: Cascade)
 
   /// Deleting an authorization also deletes its children.
-  /// - Access tokens: the refresh token issued in the same login (null for public clients, they don't get refresh tokens)
+  /// - Access tokens: the refresh token issued in the same login (null for public clients not using DPoP, they don't get refresh tokens)
   /// - Refresh tokens: always null
-  /// - Codes: null until redeemed, then the refresh token (or access token for public clients) that was issued for the code.
+  /// - Codes: null until redeemed, then the refresh token (or access token if there is no refresh token) that was issued for the code.
   ///   If the code is used again, this token is revoked.
   parentAuthorizationId String?
   parentAuthorization   Authorization?  @relation("parentAuthorization", fields: [parentAuthorizationId], references: [id], onDelete: Cascade)

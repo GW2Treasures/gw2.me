@@ -8,12 +8,16 @@ export const supportedDPoPAlgorithms: string[] = [
   'ES256'
 ];
 
+/** Allowed difference between the clocks of the client and the server in seconds, in both directions */
+const CLOCK_TOLERANCE = 30;
+
 // https://datatracker.ietf.org/doc/html/rfc9449#section-4.3
 export async function checkProof(proof: string, { htm, htu, accessToken }: { htm: string, htu: URL, accessToken?: string }, expectedJwkThumbprint?: string | '') {
   // verify JWT
   const { protectedHeader, payload } = await jwtVerify(proof, EmbeddedJWK, {
     typ: 'dpop+jwt',
     maxTokenAge: 10,
+    clockTolerance: CLOCK_TOLERANCE,
     requiredClaims: ['jti', 'htm', 'htu', 'iat'],
     algorithms: supportedDPoPAlgorithms
   }).catch((error: unknown) => {
