@@ -29,9 +29,11 @@ const nextConfig: NextConfig = {
     return config;
   },
 
+  // the raw markdown of the docs is read from the filesystem (see app/dev/docs/md/[slug]/route.ts)
   // onig.wasm is read from the filesystem by starry-night (see components/Layout/Highlight.tsx)
   // resolve the real path, so the traced `node_modules/vscode-oniguruma` symlink is not replaced with a directory only containing the wasm
   outputFileTracingIncludes: {
+    '/dev/docs/md/**': ['app/dev/docs/_content/*.md'],
     '/dev/docs/**': [path.relative(__dirname, require.resolve('vscode-oniguruma/release/onig.wasm'))],
   },
 
