@@ -5,6 +5,8 @@ description: Learn how to authorize users with OAuth 2.0 and PKCE to get gw2.me 
 
 To access gw2.me APIs to get info about the user or generate subtokens to access the Guild Wars 2 API you will need an access token. To get an access token the user needs to authorize your application first.
 
+If you are integrating gw2.me for the first time, start with the [Integration Guide](/dev/docs/integration-guide).
+
 ## User Authorization {#user-authorization}
 
 The first step is to get the user to authorize your application's access.
