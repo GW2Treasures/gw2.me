@@ -8,6 +8,7 @@ import { Label } from '@gw2treasures/ui/components/Form/Label';
 import { TextInput } from '@gw2treasures/ui/components/Form/TextInput';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { Metadata } from 'next';
+import { io } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { Client } from './client';
@@ -101,6 +102,10 @@ export default function TokenPage({ searchParams }: PageProps<'/token'>) {
 
 async function TokenDetails({ searchParams: asyncSearchParams }: Pick<PageProps<'/token'>, 'searchParams'>) {
   const searchParams = await asyncSearchParams;
+
+  // `searchParams` can already resolve while prerendering, but the requests below have to happen at request time
+  await io();
+
   const gw2me = await getGw2Me();
 
   const access_token = Array.isArray(searchParams.access_token) ? searchParams.access_token[0] : searchParams.access_token;
