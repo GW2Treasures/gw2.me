@@ -4,7 +4,7 @@ export async function jsonOrError<T = unknown>(response: Response): Promise<T> {
   await okOrError(response);
 
   if(!isJsonResponse(response)) {
-    throw new Gw2MeError('gw2.me did not return a valid JSON response');
+    throw new Gw2MeError('gw2.me did not return a valid JSON response', { status: response.status });
   }
 
   return response.json();
@@ -12,15 +12,17 @@ export async function jsonOrError<T = unknown>(response: Response): Promise<T> {
 
 export async function okOrError(response: Response): Promise<void> {
   if(!response.ok) {
-    let errorMessage: string | undefined;
+    let body: { error?: string, error_description?: string } | undefined;
 
     // lets check if we can get more details
     if(isJsonResponse(response)) {
-      const error = await response.json();
-      errorMessage = error.error_description;
+      body = await response.json().catch(() => undefined);
     }
 
-    throw new Gw2MeError(`gw2.me returned an error: ${errorMessage ?? 'Unknown error'}`);
+    throw new Gw2MeError(`gw2.me returned an error: ${body?.error_description ?? 'Unknown error'}`, {
+      error: body?.error,
+      status: response.status,
+    });
   }
 }
 

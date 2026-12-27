@@ -218,6 +218,24 @@ const accessToken = await client.getAccessToken({
 
 If gw2.me requires a nonce, the request is automatically sent again with the nonce, so the `dpop` callback can be called multiple times. If you don't use `createDPoPJwt`, make sure to create a new proof for each call and to include `params.nonce` as `nonce` claim if it is set.
 
+### Errors
+
+All functions throw a `Gw2MeError` if gw2.me returns an error. `error` is the error code (if there is one) and `status` is the HTTP status of the response.
+
+```ts
+import { Gw2MeError } from '@gw2me/client';
+
+try {
+  const accessToken = await client.refreshToken({ refresh_token });
+} catch(error) {
+  if(error instanceof Gw2MeError && error.error === 'invalid_grant') {
+    // the refresh token is not valid anymore, the user has to authorize the application again
+  }
+}
+```
+
+`parseAuthorizationResponseSearchParams` throws a `Gw2MeOAuthError` (which is also a `Gw2MeError`) if the authorization failed, for example with the error `access_denied` if the user canceled.
+
 ## License
 
 **@gw2me/client** is licensed under the [MIT License](./LICENSE).
