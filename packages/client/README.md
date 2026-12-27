@@ -2,6 +2,8 @@
 
 This is a client library to interact with the gw2.me API.
 
+If you are adding gw2.me to your application for the first time, start with the [Integration Guide](https://gw2.me/dev/docs/integration-guide).
+
 ## Installation
 
 ```
