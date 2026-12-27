@@ -34,6 +34,7 @@ const isSessionlessPath = matchPathname([
   '/_next/image',
   // metadata files
   '/icon.svg',
+  '/llms.txt',
   '/robots.txt',
   '/sitemap.xml',
 ]);

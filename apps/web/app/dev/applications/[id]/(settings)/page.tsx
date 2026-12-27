@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
 import { ApplicationForm } from './form';
@@ -18,7 +19,7 @@ export default async function EditApplicationPage({ params }: PageProps<'/dev/ap
 
   return (
     <>
-      <p>Check the <a href="/dev/docs/manage-apps#settings">documentation</a> for more information on how to manage your application.</p>
+      <p>Check the <Link href="/dev/docs/manage-apps#settings">documentation</Link> for more information on how to manage your application.</p>
 
       <ApplicationForm application={application} applicationId={application.id} emails={emails}
         editApplicationAction={editApplication.bind(null, application.id)}/>

@@ -14,3 +14,14 @@ interface IdentityProvider {
 
   resolve(token: string, options?: { accountId: string }): undefined,
 }
+
+/** Compiled markdown (see `@next/mdx` in next.config.ts) */
+declare module '*.md' {
+  import type { MDXContent } from 'mdx/types';
+
+  const Content: MDXContent;
+  export default Content;
+
+  /** Frontmatter */
+  export const metadata: { title: string, description: string };
+}

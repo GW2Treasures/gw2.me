@@ -1,0 +1,45 @@
+.page {
+  max-width: 1200px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+
+/* button group, the borders of the buttons (1px inset box-shadow) overlap */
+.actions {
+  display: flex;
+}
+
+.actions > * {
+  position: relative;
+}
+
+.actions > :not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.actions > :not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* the copy button looks too narrow next to the other button with the default padding of icon buttons */
+.actions > button {
+  padding: 8px 12px;
+}
+
+/* show the whole border and focus ring above the other button */
+.actions > :hover {
+  z-index: 1;
+}
+
+.actions > :focus-visible {
+  z-index: 2;
+}

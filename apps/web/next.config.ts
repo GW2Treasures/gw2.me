@@ -1,17 +1,39 @@
+import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createServerInsertedMetadata } from 'next/dist/server/app-render/metadata-insertion/create-server-inserted-metadata';
+import { rehypePlugins, remarkPlugins } from './lib/markdown/plugins';
+
+// compiles the developer docs (see app/dev/docs/_content), elements are mapped to components in mdx-components.tsx
+const withMDX = createMDX({
+  extension: /\.md$/,
+  options: { remarkPlugins, rehypePlugins },
+});
+
+/** Matches requests with `Accept: text/markdown`, which browsers never send */
+const acceptsMarkdown = { type: 'header' as const, key: 'accept', value: '(.*)text/markdown(.*)' };
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, '../../'),
   transpilePackages: ['@gw2treasures/ui'],
   output: 'standalone',
 
+  // required to compile markdown in server components, Next.js only uses the server version of React for these extensions
+  pageExtensions: ['tsx', 'ts', 'jsx', 'js', 'md'],
+
+  // compile markdown again if the plugins change, webpack only tracks this config file and would use outdated files from its cache
+  webpack: (config) => {
+    config.cache?.buildDependencies?.config?.push(path.join(__dirname, 'lib/markdown/plugins.ts'));
+    return config;
+  },
+
+  // the raw markdown of the docs is read from the filesystem (see app/dev/docs/md/[slug]/route.ts)
   // onig.wasm is read from the filesystem by starry-night (see components/Layout/Highlight.tsx)
   // resolve the real path, so the traced `node_modules/vscode-oniguruma` symlink is not replaced with a directory only containing the wasm
   outputFileTracingIncludes: {
+    '/dev/docs/md/**': ['app/dev/docs/_content/*.md'],
     '/dev/docs/**': [path.relative(__dirname, require.resolve('vscode-oniguruma/release/onig.wasm'))],
   },
 
@@ -30,6 +52,21 @@ const nextConfig: NextConfig = {
     { source: '/dev/docs/register-app', destination: '/dev/docs/manage-apps', permanent: true },
   ],
 
+  // eslint-disable-next-line require-await
+  rewrites: async () => ({
+    beforeFiles: [
+      // `/dev/docs` is not a dynamic route, so it would be used before the rewrites in `afterFiles`
+      { source: '/dev/docs', destination: '/dev/docs/md/index', has: [acceptsMarkdown] },
+    ],
+    afterFiles: [
+      // raw markdown of the docs
+      { source: '/dev/docs.md', destination: '/dev/docs/md/index' },
+      { source: '/dev/docs/:slug.md', destination: '/dev/docs/md/:slug' },
+      // agents can request markdown at the normal URL (docs with their own `page.tsx` still return HTML)
+      { source: '/dev/docs/:slug', destination: '/dev/docs/md/:slug', has: [acceptsMarkdown] },
+    ],
+    fallback: [],
+  }),
 };
 
 export default async function config(phase: string): Promise<NextConfig> {
@@ -55,7 +92,7 @@ export default async function config(phase: string): Promise<NextConfig> {
     'upgrade-insecure-requests',
   ].join('; ');
 
-  return {
+  return withMDX({
     ...nextConfig,
 
     // eslint-disable-next-line require-await
@@ -70,8 +107,14 @@ export default async function config(phase: string): Promise<NextConfig> {
           { key: 'Referrer-Policy', value: 'same-origin' },
         ],
       },
+      {
+        // the response depends on the `Accept` header. Not all shared caches support `Vary`, so they must not store the markdown for this URL.
+        source: '/dev/docs/:slug?',
+        has: [acceptsMarkdown],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache' }],
+      },
     ],
-  };
+  });
 }
 
 /**
