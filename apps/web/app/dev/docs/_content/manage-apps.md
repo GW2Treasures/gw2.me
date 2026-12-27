@@ -46,7 +46,7 @@ These settings can be used to configure the OAuth2 client.
 | Type | The type of the OAuth2 client. This cannot be changed after creation. See [Public vs. Confidential Applications](#public-confidential) for the differences. |
 | Client ID | The public identifier of the OAuth2 client. This is used to identify the client to the authorization server. |
 | Client Secrets | The secrets used to authenticate the client to the authorization server. Only available for confidential clients. You can create multiple client secrets to allow for key rotation. Deleting a client secret instantly invalidates it. |
-| Redirect URIs | List of allowed redirect URLs. Only https URLs are allowed. The URLs have to be exact matches, including the port and path. Localhost URLs can use http and don't need to specify a port. |
+| Redirect URIs | List of allowed redirect URLs. The URLs have to be exact matches, including the port and path, only the port of loopback IPs (`127.0.0.1` and `[::1]`) can vary. Must use `https` (`http` is only allowed for loopback IPs, `localhost` and `*.localhost`) or a private-use scheme containing a period (for example `com.example.app:/callback`), and must not include a fragment. |
 
 > [!WARNING]
 > Treat client secrets as you would your password. You must keep it confidential and never expose it to users, even in an obscured form.
