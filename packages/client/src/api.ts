@@ -1,3 +1,4 @@
+import { fetchWithDPoP, type FetchWithDPoPInit } from './fetch-dpop.js';
 import type { DPoPCallback, Options } from './types.js';
 import { jsonOrError, okOrError } from './util.js';
 
@@ -43,8 +44,7 @@ export class Gw2MeApi {
    * @see https://gw2.me/dev/docs/users
    */
   user(): Promise<UserResponse> {
-    return this.#requestWithDpop('api/user')
-      .then((request) => fetch(request))
+    return this.#fetch('api/user')
       .then(jsonOrError<UserResponse>);
   }
 
@@ -53,8 +53,7 @@ export class Gw2MeApi {
    * @see https://gw2.me/dev/docs/users#settings
    */
   saveSettings(settings: unknown): Promise<void> {
-    return this.#requestWithDpop('api/user/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) })
-      .then((request) => fetch(request))
+    return this.#fetch('api/user/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) })
       .then(okOrError);
   }
 
@@ -63,8 +62,7 @@ export class Gw2MeApi {
    * @see https://gw2.me/dev/docs/gw2-api#accounts
    */
   accounts(): Promise<AccountsResponse> {
-    return this.#requestWithDpop('api/accounts')
-      .then((request) => fetch(request))
+    return this.#fetch('api/accounts')
       .then(jsonOrError<AccountsResponse>);
   }
 
@@ -73,14 +71,13 @@ export class Gw2MeApi {
    * @see https://gw2.me/dev/docs/gw2-api#subtoken
    */
   subtoken(accountId: string, options?: SubtokenOptions): Promise<SubtokenResponse> {
-    const url = this.#getUrl(`api/accounts/${accountId}/subtoken`);
+    const url = this.#getUrl(`api/accounts/${encodeURIComponent(accountId)}/subtoken`);
 
     if(options?.permissions) {
       url.searchParams.set('permissions', options.permissions.join(','));
     }
 
-    return this.#requestWithDpop(url)
-      .then((request) => fetch(request))
+    return this.#fetch(url)
       .then(jsonOrError<SubtokenResponse>);
   }
 
@@ -88,25 +85,15 @@ export class Gw2MeApi {
     return new URL(url, this.options?.url || 'https://gw2.me/');
   }
 
-  async #requestWithDpop(endpoint: string | URL, init?: RequestInit): Promise<Request> {
+  #fetch(endpoint: string | URL, init?: Partial<FetchWithDPoPInit>): Promise<Response> {
     const url = endpoint instanceof URL ? endpoint : this.#getUrl(endpoint);
-
     const dpop = this.options?.dpop;
 
-    const headers = new Headers(init?.headers);
-    headers.set('Authorization', `${dpop ? 'DPoP' : 'Bearer'} ${this.access_token}`);
-
-    if(dpop) {
-      headers.set('DPoP', await dpop({
-        htm: init?.method ?? 'GET',
-        htu: url.toString(),
-        accessToken: this.access_token
-      }));
-    }
-
-    return new Request(
-      url,
-      { cache: 'no-cache', ...init, headers }
-    );
+    return fetchWithDPoP(url, {
+      cache: 'no-cache',
+      method: 'GET',
+      ...init,
+      headers: { ...init?.headers, Authorization: `${dpop ? 'DPoP' : 'Bearer'} ${this.access_token}` },
+    }, dpop, this.access_token);
   }
 }

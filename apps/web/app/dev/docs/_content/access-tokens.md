@@ -162,6 +162,8 @@ by sending a DPoP proof header for PAR.
 When exchanging a DPoP-bound authorization code, the token request must include a DPoP proof signed with the same key.
 Proofs sent to the token endpoint and to PAR must not include the `ath` claim, as no access token is presented there.
 
+Clients must support [DPoP nonces](https://datatracker.ietf.org/doc/html/rfc9449#section-8) and use them when requested by the server with a `use_dpop_nonce` error.
+
 Public clients only receive a refresh token if the token request includes a DPoP proof.
 The refresh token is bound to the key used to sign the proof, and [refreshing the access token](/dev/docs/refresh-tokens#refresh-token)
 requires a proof signed with the same key.

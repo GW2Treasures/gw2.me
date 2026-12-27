@@ -84,6 +84,8 @@ const accessToken = await client.getAccessToken({ code });
 const accessToken = await client.refreshToken({ refresh_token });
 ```
 
+Public clients only receive a refresh token if they use [DPoP](#dpop), and have to pass the `dpop` callback using the same key pair when refreshing.
+
 #### `revokeToken`
 
 `client.revokeToken` can be used to revoke a (access or refresh) token that is no longer needed.
@@ -213,6 +215,8 @@ const accessToken = await client.getAccessToken({
   dpop: (params) => createDPoPJwt(params, dpop),
 });
 ```
+
+If gw2.me requires a nonce, the request is automatically sent again with the nonce, so the `dpop` callback can be called multiple times. If you don't use `createDPoPJwt`, make sure to create a new proof for each call and to include `params.nonce` as `nonce` claim if it is set.
 
 ## License
 
