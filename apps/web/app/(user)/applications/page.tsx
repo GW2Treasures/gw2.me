@@ -18,30 +18,30 @@ const getUserData = cache(async () => {
   const session = await getSessionOrRedirect();
 
   const db = await database();
-  const applications = await db.application.findMany({
-    where: { users: { some: { userId: session.userId }}},
+  const applicationGrants = await db.applicationGrant.findMany({
+    where: { userId: session.userId },
     select: {
-      id: true,
-      name: true,
-      imageId: true,
-      public: true,
-      publicUrl: true,
-      authorizations: {
-        take: 1,
-        where: { usedAt: { not: null }},
-        orderBy: { usedAt: 'desc' },
-        select: { usedAt: true }
+      usedAt: true,
+      application: {
+        select: {
+          id: true,
+          name: true,
+          imageId: true,
+          public: true,
+          publicUrl: true,
+        }
       }
     },
+    orderBy: { createdAt: 'asc' }
   });
 
   return {
-    applications
+    applicationGrants
   };
 });
 
 export default async function ProfilePage() {
-  const { applications } = await getUserData();
+  const { applicationGrants } = await getUserData();
 
   return (
     <PageLayout>
@@ -50,7 +50,7 @@ export default async function ProfilePage() {
       <p>Visit the <Link href="/discover">Discover</Link> page to find new applications using gw2.me.</p>
 
       <Form action={revokeAccess}>
-        {applications.length > 0 && (
+        {applicationGrants.length > 0 && (
           <Table>
             <thead>
               <tr>
@@ -60,7 +60,7 @@ export default async function ProfilePage() {
               </tr>
             </thead>
             <tbody>
-              {applications.map((application) => (
+              {applicationGrants.map(({ application, usedAt }) => (
                 <tr key={application.id}>
                   <td>
                     {application.public ? (
@@ -73,7 +73,7 @@ export default async function ProfilePage() {
                       <FlexRow><ApplicationImage fileId={application.imageId}/> {application.name}</FlexRow>
                     )}
                   </td>
-                  <td>{application.authorizations[0]?.usedAt ? <FormatDate date={application.authorizations[0].usedAt} relative/> : 'never'}</td>
+                  <td>{usedAt ? <FormatDate date={usedAt} relative/> : 'never'}</td>
                   <td><Button type="submit" name="applicationId" value={application.id} intent="delete" icon="delete">Revoke Access</Button></td>
                 </tr>
               ))}

@@ -4,14 +4,18 @@ import { assert } from '@/lib/oauth/assert';
 import { OAuth2Error, OAuth2ErrorCode } from '@/lib/oauth/error';
 import { generateAccessToken, generateRefreshToken } from '@/lib/token';
 import { TokenResponse } from '@gw2me/client';
-import { ClientType, AuthorizationType, Prisma } from '@gw2me/database';
+import { ClientType, AuthorizationType } from '@gw2me/database';
 import { createHash } from 'node:crypto';
+import { after } from 'next/server';
 import { OAuth2RequestHandlerProps } from '../request';
 import { checkProof } from '@/lib/oauth/dpop';
 import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 
 // 7 days
 const ACCESS_TOKEN_EXPIRATION = 604800;
+
+// Codes are kept for 1 day after they expire, so tokens can still be revoked if a used code is used again
+const EXPIRED_CODE_RETENTION = 24 * 60 * 60;
 
 export async function handleTokenRequest({ headers, params, requestAuthorization, url }: OAuth2RequestHandlerProps): Promise<TokenResponse> {
   // get grant_type
@@ -48,7 +52,8 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       });
 
       assert(authorization, OAuth2ErrorCode.invalid_grant, 'Invalid code');
-      assert(!isExpired(authorization.expiresAt), OAuth2ErrorCode.invalid_grant, 'code expired');
+      // used codes are handled below, even if they are expired by now
+      assert(authorization.usedAt !== null || !isExpired(authorization.expiresAt), OAuth2ErrorCode.invalid_grant, 'code expired');
 
       // verify the code is bound to this redirect_uri (RFC 6749 §4.1.3)
       // codes issued through FedCM have no redirect_uri and use a marker instead
@@ -76,28 +81,52 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       // TODO(dpop): If DPoP (and PKCE) is used allow public clients to create refresh tokens
       const canCreateRefreshToken = client.type === ClientType.Confidential;
 
-      const [refreshAuthorization, accessAuthorization] = await db.$transaction(async (tx) => {
+      const tokens = await db.$transaction(async (tx) => {
+        // mark the code as used, only one request can succeed
+        const { count } = await tx.authorization.updateMany({
+          where: { id: authorization.id, usedAt: null },
+          data: { usedAt: new Date() }
+        });
+
+        if(count === 0) {
+          return null;
+        }
+
         // create refresh token
         const refreshAuthorization = canCreateRefreshToken
-          ? await tx.authorization.upsert({
-              where: { userId_type_clientId_dpopJkt: { type: AuthorizationType.RefreshToken, clientId, userId, dpopJkt: '' }},
-              create: { type: AuthorizationType.RefreshToken, clientId, applicationId, userId, scope, token: generateRefreshToken() },
-              update: { scope }
+          ? await tx.authorization.create({
+              data: { type: AuthorizationType.RefreshToken, clientId, applicationId, userId, scope, token: generateRefreshToken() },
             })
           : null;
 
         // create access token
-        const accessAuthorization = await tx.authorization.upsert({
-          where: { userId_type_clientId_dpopJkt: { type: AuthorizationType.AccessToken, clientId, userId, dpopJkt: dpop?.jkt ?? '' }},
-          create: { type: AuthorizationType.AccessToken, clientId, userId, dpopJkt: dpop?.jkt ?? '', applicationId, scope, token: generateAccessToken(), expiresAt: expiresAt(ACCESS_TOKEN_EXPIRATION) },
-          update: { scope, token: generateAccessToken(), expiresAt: expiresAt(ACCESS_TOKEN_EXPIRATION) }
+        const accessAuthorization = await tx.authorization.create({
+          data: { type: AuthorizationType.AccessToken, clientId, applicationId, userId, scope, dpopJkt: dpop?.jkt ?? '', token: generateAccessToken(), expiresAt: expiresAt(ACCESS_TOKEN_EXPIRATION), parentAuthorizationId: refreshAuthorization?.id },
         });
 
-        // delete used code token
-        await tx.authorization.delete({ where: { id: authorization.id }});
+        // link the code to the issued token, so it can be revoked if the code is used again
+        await tx.authorization.update({
+          where: { id: authorization.id },
+          data: { parentAuthorizationId: (refreshAuthorization ?? accessAuthorization).id }
+        });
 
-        return [refreshAuthorization, accessAuthorization];
+        return { refreshAuthorization, accessAuthorization };
       });
+
+      // RFC 6749 §4.1.2: if a code is used more than once, deny the request and revoke all tokens issued for it.
+      // This has to happen outside of the transaction, because throwing the error would roll it back.
+      if(!tokens) {
+        // deleting the parent also deletes all its access tokens and the code
+        await db.authorization.deleteMany({
+          where: { childAuthorizations: { some: { id: authorization.id }}}
+        });
+
+        throw new OAuth2Error(OAuth2ErrorCode.invalid_grant, { description: 'code already used' });
+      }
+
+      const { refreshAuthorization, accessAuthorization } = tokens;
+
+      after(deleteExpiredAuthorizations);
 
       return {
         access_token: accessAuthorization.token,
@@ -142,29 +171,38 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
 
       const { clientId, applicationId, userId, scope } = refreshAuthorization;
 
-      const identifier = {
-        type: AuthorizationType.AccessToken,
-        clientId,
-        userId,
-        dpopJkt: dpop?.jkt ?? ''
-      } satisfies Prisma.AuthorizationUserIdTypeClientIdDpopJktCompoundUniqueInput;
-      const data = {
-        scope,
-        token: generateAccessToken(),
-        expiresAt: expiresAt(ACCESS_TOKEN_EXPIRATION),
-      } satisfies Prisma.AuthorizationUpdateInput;
-
-      const [accessAuthorization] = await db.$transaction([
-        // create new access token
-        db.authorization.upsert({
-          where: { userId_type_clientId_dpopJkt: identifier },
-          create: { ...identifier, ...data, applicationId },
-          update: data
-        }),
-
+      const accessAuthorization = await db.$transaction(async (tx) => {
         // set last used on refresh token
-        db.authorization.update({ where: { id: refreshAuthorization.id }, data: { usedAt: new Date() }}),
-      ]);
+        const { count } = await tx.authorization.updateMany({
+          where: { id: refreshAuthorization.id },
+          data: { usedAt: new Date() }
+        });
+
+        // the refresh token could have been revoked since it was loaded
+        assert(count === 1, OAuth2ErrorCode.invalid_grant, 'Invalid refresh_token');
+
+        await tx.applicationGrant.update({
+          where: { userId_applicationId: { userId, applicationId }},
+          data: { usedAt: new Date() }
+        });
+
+        // create new access token, previous access tokens stay valid until they expire
+        return tx.authorization.create({
+          data: {
+            type: AuthorizationType.AccessToken,
+            clientId,
+            applicationId,
+            userId,
+            scope,
+            dpopJkt: dpop?.jkt ?? '',
+            token: generateAccessToken(),
+            expiresAt: expiresAt(ACCESS_TOKEN_EXPIRATION),
+            parentAuthorizationId: refreshAuthorization.id
+          }
+        });
+      });
+
+      after(deleteExpiredAuthorizations);
 
       return {
         access_token: accessAuthorization.token,
@@ -176,6 +214,20 @@ export async function handleTokenRequest({ headers, params, requestAuthorization
       };
     }
   }
+}
+
+/** Opportunistically delete expired authorizations */
+async function deleteExpiredAuthorizations() {
+  const db = await database();
+
+  await db.authorization.deleteMany({
+    where: {
+      OR: [
+        { type: { not: AuthorizationType.Code }, expiresAt: { lt: new Date() }},
+        { type: AuthorizationType.Code, expiresAt: { lt: expiresAt(-EXPIRED_CODE_RETENTION) }},
+      ]
+    }
+  });
 }
 
 function isValidGrantType(grant_type: string | undefined): grant_type is 'authorization_code' | 'refresh_token' {

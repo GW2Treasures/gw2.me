@@ -42,15 +42,26 @@ To get a fresh access token as a confidential application, send a POST request w
 | `client_id` | `String` | The `client_id` of your application. |
 | `client_secret` | `String` | The `client_secret` of your application. |
 
-The response will contain a fresh access token and also a new refresh token.
+The response will contain a fresh access token and the refresh token.
+Always store the `refresh_token` from the response, as it could be different from the one you used.
 
-Each refresh token can only be used once.
-For this reason you should make sure that your application,
-when it is multi-threaded or using multiple workers or processes,
-only makes one single request to refresh the token. Using a refresh token
-multiple times could mean that the refresh token is compromised and might lead
-to gw2.me invalidating your authorization.
+Existing tokens stay valid when you refresh an access token or when the user authorizes your application again, for example on another device.
 
 If the request to refresh the access token fails, the refresh token might have become invalid.
 You then should use the normal [OAuth flow](/dev/docs/access-tokens) again to
 get a new access and refresh token.
+
+## Revoking Tokens {#revoke}
+
+When your application no longer needs a token, you can revoke it by sending a POST request
+with `Content-Type: application/x-www-form-urlencoded` to `https://gw2.me/api/token/revoke`
+([RFC 7009](https://datatracker.ietf.org/doc/html/rfc7009)).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `token` | `String` | The refresh token or access token to revoke. |
+| `client_id` | `String` | The `client_id` of your application. |
+| `client_secret` (optional) | `String` | The `client_secret` of your application. Only required for confidential applications. |
+
+Revoking a refresh token also revokes its access tokens. Revoking an access token only revokes that token.
+Other tokens of the same user are not affected.

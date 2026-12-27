@@ -20,6 +20,8 @@ export async function revokeAccess(_: FormState, formData: FormData): Promise<Fo
 
   const db = await database();
   await db.$transaction([
+    // Deleting the grant also deletes its authorizations, including tokens issued while this transaction is running.
+    // Existing authorizations are still deleted first, so rows are locked in the same order as by API requests (authorization, then grant).
     db.authorization.deleteMany({
       where: { userId: session.userId, client: { applicationId }}
     }),

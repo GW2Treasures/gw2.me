@@ -28,6 +28,7 @@ const accessToken: Authorization = {
   clientId: client.id,
   applicationId: 'app-id',
   codeChallenge: null,
+  parentAuthorizationId: null,
   dpopJkt: '',
   expiresAt: expiresAt(60),
   redirectUri: null,

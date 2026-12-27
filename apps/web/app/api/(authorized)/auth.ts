@@ -4,7 +4,7 @@ import { checkProof, supportedDPoPAlgorithms } from '@/lib/oauth/dpop';
 import { getOAuth2ErrorStatus, OAuth2AuthorizationError, OAuth2Error, OAuth2ErrorCode, OAuth2MissingAuthorizationError } from '@/lib/oauth/error';
 import { getUrl, getUrlFromRequest } from '@/lib/url';
 import { Scope } from '@gw2me/client';
-import { Authorization, AuthorizationType } from '@gw2me/database';
+import { Authorization, AuthorizationType, Prisma } from '@gw2me/database';
 import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from './api-error';
@@ -87,9 +87,17 @@ export function withAuthorization<Context>(scopes?: Scope[] | { oneOf: Scope[] }
         }
 
         // set last use timestamp
+        const usedAt = new Date();
         await db.authorization.update({
           where: { id: authorization.id },
-          data: { usedAt: new Date() }
+          data: { usedAt, applicationGrant: { update: { usedAt }}}
+        }).catch((error: unknown) => {
+          // P2025: the token was revoked since it was loaded
+          if(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+            throw new OAuth2AuthorizationError(OAuth2ErrorCode.invalid_token, { schema: tokenType, description: 'Invalid or expired access token', cause: error });
+          }
+
+          throw error;
         });
 
         // run endpoint handler

@@ -24,15 +24,15 @@ async function getApps() {
           publicUrl: true,
           owner: { select: { id: true, name: true }},
           email: { select: { email: true }},
+          users: {
+            take: 1,
+            where: { usedAt: { not: null }},
+            orderBy: { usedAt: 'desc' },
+            select: { usedAt: true }
+          },
         }
       },
-      _count: { select: { authorizations: true }},
-      authorizations: {
-        take: 1,
-        where: { usedAt: { not: null }},
-        orderBy: { usedAt: 'desc' },
-        select: { usedAt: true }
-      },
+      _count: { select: { authorizations: { where: { type: { not: 'Code' }}}}},
     },
     orderBy: { createdAt: 'asc' }
   });
@@ -56,7 +56,7 @@ export default async function AdminAppsPage() {
         <Apps.Column id="email" title="Email" sortBy={({ application }) => application.email?.email} hidden>{({ application }) => application.email?.email}</Apps.Column>
         <Apps.Column id="auths" title="Authorizations" sortBy={({ _count }) => _count.authorizations} align="right">{({ _count }) => _count.authorizations}</Apps.Column>
         <Apps.Column id="createdAt" title="Created" sortBy="createdAt">{({ createdAt }) => <FormatDate date={createdAt} relative/>}</Apps.Column>
-        <Apps.Column id="lastUsedAt" title="Last Used" sortBy={({ authorizations }) => authorizations[0]?.usedAt}>{({ authorizations }) => authorizations[0]?.usedAt ? <FormatDate date={authorizations[0].usedAt} relative/> : <Never/>}</Apps.Column>
+        <Apps.Column id="lastUsedAt" title="Last Used" sortBy={({ application }) => application.users[0]?.usedAt}>{({ application }) => application.users[0]?.usedAt ? <FormatDate date={application.users[0].usedAt} relative/> : <Never/>}</Apps.Column>
         <Apps.Column id="action" title="Actions" small>{({ id }) => <LinkButton appearance="menu" href={`/admin/clients/${id}`} iconOnly><Icon icon="eye"/></LinkButton>}</Apps.Column>
       </Apps.Table>
     </PageLayout>

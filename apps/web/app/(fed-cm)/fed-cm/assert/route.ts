@@ -136,10 +136,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       userId: user.id
     };
 
-    const [,, authorization] = await db.$transaction([
-      // delete old pending authorization codes for this app
-      db.authorization.deleteMany({ where: identifier }),
-
+    const [, authorization] = await db.$transaction([
       // create or update applicationGrant
       db.applicationGrant.upsert({
         where: applicationGrantIdentifier,

@@ -26,6 +26,7 @@ const authorization: Authorization = {
   scope: [Scope.Identify, Scope.GW2_Account],
   dpopJkt: '',
   codeChallenge: null,
+  parentAuthorizationId: null,
   redirectUri: null,
   expiresAt: null,
   createdAt: new Date(),
@@ -48,6 +49,7 @@ describe('API errors', () => {
 
   beforeEach(() => {
     dbMock.authorization.findUnique.mockResolvedValue(authorization);
+    dbMock.authorization.update.mockResolvedValue(authorization);
   });
 
   describe('/api/user', () => {

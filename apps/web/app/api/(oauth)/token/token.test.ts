@@ -2,10 +2,10 @@ import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { assertPKCECodeChallenge, handleTokenRequest } from './token';
 import { dbMock } from '@/lib/database.mock';
-import { Account, Authorization, Client } from '@gw2me/database';
+import { Account, Authorization, Client, Prisma } from '@gw2me/database';
 import { expiresAt } from '@/lib/date';
 import { Scope } from '@gw2me/client';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OAuth2RequestHandlerProps } from '../request';
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { createHash, randomUUID } from 'node:crypto';
@@ -17,6 +17,7 @@ const mockAuthorization: MockAuthorization = {
   clientId: 'client-id',
   applicationId: 'app-id',
   codeChallenge: null,
+  parentAuthorizationId: null,
   dpopJkt: '',
   expiresAt: expiresAt(60),
   redirectUri: '/redirect',
@@ -25,7 +26,7 @@ const mockAuthorization: MockAuthorization = {
   token: 'token',
   type: 'Code',
   updatedAt: new Date(),
-  usedAt: new Date(),
+  usedAt: null,
   userId: 'user-id',
   accounts: [],
 };
@@ -50,7 +51,18 @@ const request = (params: Record<string, string>): OAuth2RequestHandlerProps => (
 describe('/api/token', () => {
   beforeEach(() => {
     dbMock.client.findUnique.mockResolvedValue(client);
+    dbMock.authorization.updateMany.mockResolvedValue({ count: 1 });
+    dbMock.authorization.create.mockImplementation((({ data }: Prisma.AuthorizationCreateArgs) => Promise.resolve({ ...data, id: `${data.type}-id` })) as never);
   });
+
+  const confidentialRequest = (params: Record<string, string>, headers?: HeadersInit): OAuth2RequestHandlerProps => ({
+    headers: new Headers(headers),
+    url: new URL('https://gw2.me/api/token'),
+    params: { client_id: client.id, ...params },
+    requestAuthorization: { method: 'client_secret_basic', client: { ...client, type: 'Confidential' }, client_secret: 'client_secret', client_id: client.id }
+  });
+
+  const createdAuthorizations = () => dbMock.authorization.create.mock.calls.map(([{ data }]) => data);
 
   describe('errors', () => {
     it('Missing client_id', () => expect(handleTokenRequest(request({ client_id: '', grant_type: 'authorization_code' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'Missing client_id'));
@@ -88,15 +100,32 @@ describe('/api/token', () => {
       });
     });
 
-    describe.skip('refresh_token', () => {
-      // TODO: add refresh token tests
+    describe('refresh_token', () => {
+      it('Public client', () => expect(handleTokenRequest(request({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.unauthorized_client, 'refresh_token can only be used by confidential clients'));
+      it('Missing refresh_token', () => expect(handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'Missing refresh_token'));
+
+      it('Wrong refresh_token', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue(null);
+        await expect(handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid refresh_token');
+      });
+
+      it('Expired refresh_token', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken', expiresAt: new Date(0) });
+        await expect(handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'refresh_token expired');
+      });
+
+      it('refresh_token revoked during the request', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken' });
+        dbMock.authorization.updateMany.mockResolvedValue({ count: 0 });
+        await expect(handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid refresh_token');
+        expect(dbMock.authorization.create).not.toHaveBeenCalled();
+      });
     });
   });
 
   describe('authorization_code', () => {
     it('returns access_token', async () => {
       dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
-      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
 
       const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
       expect(response.access_token).toBeDefined();
@@ -105,7 +134,6 @@ describe('/api/token', () => {
 
     it('skips redirect_uri check for FedCM codes', async () => {
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: FEDCM_REDIRECT_URI_MARKER });
-      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
 
       const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/anything' }));
       expect(response.access_token).toBeDefined();
@@ -113,21 +141,71 @@ describe('/api/token', () => {
 
     it('returns refresh_token for confidential client', async () => {
       dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
-      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
 
-      const confidentialClient: Client = { ...client, type: 'Confidential' };
-
-      const response = await handleTokenRequest({
-        headers: new Headers(),
-        url: new URL('https://gw2.me/api/token'),
-        params: { client_id: confidentialClient.id, grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' },
-        requestAuthorization: { method: 'client_secret_basic', client: confidentialClient, client_secret: 'client_secret', client_id: confidentialClient.id }
-      });
+      const response = await handleTokenRequest(confidentialRequest({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
       expect(response.access_token).toBeDefined();
       expect(response.refresh_token).toBeDefined();
     });
 
+    it('links the access token and the code to the refresh token', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
 
+      await handleTokenRequest(confidentialRequest({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
+
+      expect(createdAuthorizations()).toMatchObject([
+        { type: 'RefreshToken' },
+        { type: 'AccessToken', parentAuthorizationId: 'RefreshToken-id' }
+      ]);
+      expect(dbMock.authorization.update).toHaveBeenCalledWith({ where: { id: mockAuthorization.id }, data: { parentAuthorizationId: 'RefreshToken-id' }});
+    });
+
+    it('links the code to the access token for public clients', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+
+      await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
+
+      expect(createdAuthorizations()).toMatchObject([{ type: 'AccessToken', parentAuthorizationId: undefined }]);
+      expect(dbMock.authorization.update).toHaveBeenCalledWith({ where: { id: mockAuthorization.id }, data: { parentAuthorizationId: 'AccessToken-id' }});
+    });
+
+    // RFC 6749 §4.1.2
+    describe('code reuse', () => {
+      beforeEach(() => {
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, usedAt: new Date(), expiresAt: new Date(0), codeChallenge: 'S256:w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI' });
+        dbMock.authorization.updateMany.mockResolvedValue({ count: 0 });
+      });
+
+      it('revokes the issued tokens', async () => {
+        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect', code_verifier: 'foobar' })))
+          .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code already used');
+
+        expect(dbMock.authorization.create).not.toHaveBeenCalled();
+        expect(dbMock.authorization.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: { childAuthorizations: { some: { id: mockAuthorization.id }}}});
+      });
+
+      it('does not revoke tokens if the request is not valid', async () => {
+        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect', code_verifier: 'wrong' })))
+          .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'code challenge verification failed');
+
+        expect(dbMock.authorization.deleteMany).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('refresh_token', () => {
+    it('creates an additional access token and keeps the refresh token', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, id: 'refresh-id', type: 'RefreshToken', token: 'refresh' });
+
+      const response = await handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'refresh' }));
+
+      expect(response).toMatchObject({ refresh_token: 'refresh', token_type: 'Bearer', scope: Scope.Identify });
+      expect(createdAuthorizations()).toMatchObject([{ type: 'AccessToken', token: response.access_token, parentAuthorizationId: 'refresh-id' }]);
+      expect(dbMock.authorization.updateMany).toHaveBeenCalledWith({ where: { id: 'refresh-id' }, data: { usedAt: expect.any(Date) }});
+      expect(dbMock.applicationGrant.update).toHaveBeenCalledWith({
+        where: { userId_applicationId: { userId: 'user-id', applicationId: 'app-id' }},
+        data: { usedAt: expect.any(Date) }
+      });
+    });
   });
 
   describe('DPoP', () => {
@@ -152,7 +230,6 @@ describe('/api/token', () => {
     it('accepts proof without ath for DPoP bound code (RFC 9449)', async () => {
       const { jkt, proof } = await dpopKey();
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, dpopJkt: jkt });
-      dbMock.authorization.upsert.mockResolvedValue({ token: 'token' } as MockAuthorization);
 
       const response = await handleTokenRequest(dpopRequest(await proof()));
       expect(response.token_type).toBe('DPoP');
@@ -182,6 +259,33 @@ describe('/api/token', () => {
 
       await expect(handleTokenRequest(dpopRequest(await proof())))
         .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP public key mismatch');
+    });
+  });
+
+  describe('cleanup', () => {
+    beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-01-10T12:00:00.000Z'), toFake: ['Date'] }); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    // used codes are kept for 1 day, so tokens can still be revoked if the code is used again
+    const expectCleanup = () => expect(dbMock.authorization.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        OR: [
+          { type: { not: 'Code' }, expiresAt: { lt: new Date('2026-01-10T12:00:00.000Z') }},
+          { type: 'Code', expiresAt: { lt: new Date('2026-01-09T12:00:00.000Z') }},
+        ]
+      }
+    });
+
+    it('deletes expired authorizations after redeeming a code', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, expiresAt: null });
+      await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
+      await vi.waitFor(expectCleanup);
+    });
+
+    it('deletes expired authorizations after a refresh', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken', expiresAt: null });
+      await handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'foo' }));
+      await vi.waitFor(expectCleanup);
     });
   });
 

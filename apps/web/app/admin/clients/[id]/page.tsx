@@ -23,10 +23,13 @@ const getClient = cache(async function getClient(id: string) {
     where: { id },
     include: {
       application: true,
+      _count: { select: { authorizations: true }},
       authorizations: {
         include: {
           user: true,
-        }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 250
       },
     }
   });
@@ -56,7 +59,7 @@ export default async function AdminUserDetailPage({ params }: PageProps<'/admin/
         {client.callbackUrls.map((url) => <li key={url}>{url}</li>)}
       </List>
 
-      <Headline id="authorizations" actions={<ColumnSelection table={Authorizations}/>}>Authorizations ({client.authorizations.length})</Headline>
+      <Headline id="authorizations" actions={<ColumnSelection table={Authorizations}/>}>Authorizations ({client._count.authorizations})</Headline>
       <Authorizations.Table>
         <Authorizations.Column id="id" title="Id" hidden>{({ id }) => <Code inline borderless>{id}</Code>}</Authorizations.Column>
         <Authorizations.Column id="type" title="Type" sortBy="type">{({ type }) => type}</Authorizations.Column>

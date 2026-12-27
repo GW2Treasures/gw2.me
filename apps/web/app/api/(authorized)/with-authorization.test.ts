@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbMock } from '@/lib/database.mock';
 import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { Scope } from '@gw2me/client';
-import { Authorization } from '@gw2me/database';
+import { Authorization, Prisma } from '@gw2me/database';
 import { withAuthorization } from './auth';
 
 vi.mock('next/server', async (importOriginal) => ({
@@ -21,6 +21,7 @@ const authorization: Authorization = {
   scope: [Scope.Identify],
   dpopJkt: '',
   codeChallenge: null,
+  parentAuthorizationId: null,
   redirectUri: null,
   expiresAt: null,
   createdAt: new Date(),
@@ -42,11 +43,21 @@ describe('withAuthorization', () => {
 
   beforeEach(() => {
     dbMock.authorization.findUnique.mockResolvedValue(authorization);
+    dbMock.authorization.update.mockResolvedValue(authorization);
   });
 
   it('returns 200 for valid bearer token', async () => {
     const response = await handler(request({ Authorization: 'Bearer token' }), {});
     expect(response.status).toBe(200);
+  });
+
+  it('sets usedAt of the authorization and the application grant', async () => {
+    await handler(request({ Authorization: 'Bearer token' }), {});
+
+    expect(dbMock.authorization.update).toHaveBeenCalledWith({
+      where: { id: authorization.id },
+      data: { usedAt: expect.any(Date), applicationGrant: { update: { usedAt: expect.any(Date) }}}
+    });
   });
 
   it('returns 401 without error code if credentials are missing', async () => {
@@ -83,6 +94,14 @@ describe('withAuthorization', () => {
 
     expect(response.status).toBe(401);
     expect(challenges(response)).toBe(`Bearer error="invalid_token", error_description="Invalid or expired access token", ${resourceMetadata}`);
+    expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_token });
+  });
+
+  it('returns 401 invalid_token if the token is revoked during the request', async () => {
+    dbMock.authorization.update.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('not found', { code: 'P2025', clientVersion: '' }));
+    const response = await handler(request({ Authorization: 'Bearer token' }), {});
+
+    expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({ error: OAuth2ErrorCode.invalid_token });
   });
 

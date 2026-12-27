@@ -68,6 +68,24 @@ describe('authorizeInternal', () => {
     expect(storedScopes()).toStrictEqual([Scope.Identify, Scope.Accounts_DisplayName, Scope.Accounts]);
   });
 
+  it('updates the selected accounts', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(Scope.Accounts) as never);
+
+    await authorizeInternal('request-id', ['account-id'], [], undefined);
+
+    expect(dbMock.applicationGrant.upsert.mock.calls[0][0].update).toMatchObject({ accounts: { set: [{ id: 'account-id' }] }, sharedAccounts: { set: [] }});
+  });
+
+  it('keeps the selected accounts if `accounts` is not requested', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(`${Scope.Identify} ${Scope.Email}`) as never);
+
+    await authorizeInternal('request-id', [], [], 'email-id');
+
+    const { update } = dbMock.applicationGrant.upsert.mock.calls[0][0];
+    expect(update).not.toHaveProperty('accounts');
+    expect(update).not.toHaveProperty('sharedAccounts');
+  });
+
   it('rejects unknown scopes', async () => {
     dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(`${Scope.Identify} foo`) as never);
 
