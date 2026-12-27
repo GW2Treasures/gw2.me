@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Gw2MeClient } from './client.js';
+import { Gw2MeError } from './error.js';
 
 const fetchMock = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>();
 
@@ -22,6 +23,42 @@ describe('Gw2MeClient', () => {
       await new Gw2MeClient({ client_id: 'client' }).api('token').subtoken(accountId, { permissions: ['account'] });
 
       expect(fetchMock.mock.calls[0][0].toString()).toBe(expected);
+    });
+  });
+
+  describe('errors', () => {
+    const client = new Gw2MeClient({ client_id: 'client' });
+
+    it('includes the error code and status', async () => {
+      fetchMock.mockResolvedValue(Response.json({ error: 'invalid_grant', error_description: 'Invalid refresh_token' }, { status: 400 }));
+
+      const error = await client.refreshToken({ refresh_token: 'token' }).catch((error: unknown) => error);
+
+      expect(error).toBeInstanceOf(Gw2MeError);
+      expect(error).toMatchObject({ message: 'gw2.me returned an error: Invalid refresh_token', error: 'invalid_grant', status: 400 });
+    });
+
+    it.each([
+      ['without JSON', () => new Response('Bad Gateway', { status: 502 })],
+      ['with invalid JSON', () => new Response('<html>', { status: 502, headers: { 'Content-Type': 'application/json' }})],
+    ])('includes the status of responses %s', async (_, response) => {
+      fetchMock.mockResolvedValue(response());
+
+      const error = await client.api('token').accounts().catch((error: unknown) => error);
+
+      expect(error).toBeInstanceOf(Gw2MeError);
+      expect(error).toMatchObject({ message: 'gw2.me returned an error: Unknown error', error: undefined, status: 502 });
+    });
+
+    it('includes the error code of authorization responses', () => {
+      const searchParams = new URLSearchParams({ iss: 'https://gw2.me', error: 'access_denied', error_description: 'user canceled authorization' });
+
+      expect(() => client.parseAuthorizationResponseSearchParams(searchParams)).toThrow(expect.objectContaining({
+        message: 'Received access_denied: user canceled authorization',
+        error: 'access_denied',
+        error_description: 'user canceled authorization',
+        status: undefined,
+      }));
     });
   });
 
