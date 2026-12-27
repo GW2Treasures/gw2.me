@@ -54,7 +54,7 @@ export default async function ProfilePage() {
         <div><Link href="/accounts/add">Add your Guild Wars 2 Accounts</Link> by adding API Keys.</div>
         <div><Link href="/discover">Discover</Link> applications that support gw2.me.</div>
         <div>Get our <Link href="/extension">browser extension</Link> to generate subtokens for all other websites.</div>
-        <div>Are your a developer? <Link href="/dev/applications">Manage your own applications</Link>.</div>
+        <div>Are you a developer? <Link href="/dev/applications">Manage your own applications</Link>.</div>
       </Steps>
 
       <Headline id="settings">Settings</Headline>
