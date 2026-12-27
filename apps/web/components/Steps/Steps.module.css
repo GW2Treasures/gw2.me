@@ -22,7 +22,8 @@
   justify-content: center;
   position: absolute;
   left: 0;
-  top: 7px;
+  /* centered on the first line */
+  top: calc(7px + (1lh - 24px) / 2);
   border: 1px solid var(--color-border);
   border-radius: 4px;
 }

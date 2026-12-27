@@ -1,0 +1,58 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 32px 0;
+  padding: 16px 20px;
+  border-radius: 4px;
+  color: var(--color-text);
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 25%, transparent);
+  background-color: color-mix(in srgb, var(--color-brand) 4%, transparent);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: light-dark(rgb(183 0 13 / .08), rgb(0 0 0 / .2));
+  --icon-color: var(--color-brand);
+}
+
+.text {
+  flex: 1;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.text > b {
+  font-weight: 500;
+}
+
+.chevron {
+  flex-shrink: 0;
+  margin-left: 16px;
+  transition: transform .2s ease;
+}
+
+.banner:hover .chevron {
+  transform: translateX(4px);
+}
+
+.banner:hover {
+  background-color: color-mix(in srgb, var(--color-brand) 8%, transparent);
+  text-decoration: none;
+}
+
+.banner:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

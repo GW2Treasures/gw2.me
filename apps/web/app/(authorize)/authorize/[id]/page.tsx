@@ -223,13 +223,20 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
             </div>
 
             {(authRequest.type === 'OAuth2' || authRequest.type === 'OAuth2_PAR') && (
-              <div className={styles.redirectNote}>Authorizing will redirect you to <b>{new URL(authRequest.data.redirect_uri).origin}</b></div>
+              <div className={styles.redirectNote}>Authorizing will redirect you to <b>{getRedirectTarget(authRequest.data.redirect_uri)}</b></div>
             )}
           </div>
         </Form>
       )}
     </>
   );
+}
+
+/** The origin of the redirect URI, or the scheme for apps using private-use schemes (for example `com.example.app:`), because these don't have an origin */
+function getRedirectTarget(redirectUri: string): string {
+  const { origin, protocol } = new URL(redirectUri);
+
+  return origin === 'null' ? protocol : origin;
 }
 
 export async function generateMetadata({ params }: PageProps<'/authorize/[id]'>): Promise<Metadata> {

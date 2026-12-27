@@ -7,6 +7,7 @@ export default function DevLayout({ children }: LayoutProps<'/dev'>) {
     <NavLayout content={children}>
       <Navigation prefix="/dev/" items={[
         { segment: ['docs'], label: 'Documentation' },
+        { segment: ['docs', 'integration-guide'], label: 'Integration Guide' },
         { segment: ['docs', 'manage-apps'], label: 'Manage Apps' },
         { segment: ['docs', 'access-tokens'], label: 'Getting Access Tokens' },
         { segment: ['docs', 'refresh-tokens'], label: 'Refreshing Tokens' },

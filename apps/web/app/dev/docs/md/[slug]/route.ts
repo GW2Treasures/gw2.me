@@ -3,7 +3,8 @@ import { getBaseUrl, getUrl } from '@/lib/url';
 import { notFound } from 'next/navigation';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { docSlugs, getDoc } from '../../docs';
+import { docSlugs, getDoc, markdownSlugs } from '../../docs';
+import { bannerText } from '../../integration-guide/metadata';
 
 // `BASE_URL` is only available at runtime
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,9 @@ export async function GET(_: Request, { params }: RouteContext<'/dev/docs/md/[sl
   }
 
   const markdown = await readFile(join(process.cwd(), 'app/dev/docs/_content', `${slug}.md`), 'utf-8');
-  const content = makeLinksAbsolute(markdown, await getBaseUrl(), docSlugs);
+  // the banner has no content in markdown
+  const withBannerText = markdown.replace(/^::guide$/m, `The [Integration Guide](/dev/docs/integration-guide) ${bannerText}`);
+  const content = makeLinksAbsolute(withBannerText, await getBaseUrl(), markdownSlugs);
 
   return new Response(`${content.trimEnd()}\n\n${await getFooter(slug)}`, {
     headers: {
@@ -42,6 +45,7 @@ async function getFooter(currentSlug: string) {
     '',
     'More gw2.me documentation:',
     '',
+    `- [Integration Guide](${await getUrl('/dev/docs/integration-guide.md')})`,
     ...links,
     `- [All documentation](${await getUrl('/llms.txt')})`,
     '',

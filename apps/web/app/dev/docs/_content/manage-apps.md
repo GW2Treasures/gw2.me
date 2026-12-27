@@ -20,7 +20,8 @@ The first step to getting an access token is to register your application.
    > [!WARNING]
    > Treat client secrets as you would your password. You must keep it confidential and never expose it to users, even in an obscured form.
 
-Your application is now created and you have everything necessary to [get a token](/dev/docs/access-tokens).
+Your application is now registered.
+Continue with the [Integration Guide](/dev/docs/integration-guide), or read how to [get an access token](/dev/docs/access-tokens).
 
 ## Application settings {#settings}
 

@@ -112,7 +112,7 @@ export const ClientForm: FC<ApplicationFormProps> = ({ applicationId, client, ed
           </>
         )}
 
-        <Label label="Redirect URLs">
+        <Label label="Redirect URIs">
           <Textarea name="callbackUrls" defaultValue={client.callbackUrls.join('\n')} form="edit"/>
         </Label>
       </div>

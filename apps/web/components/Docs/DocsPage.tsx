@@ -7,8 +7,8 @@ import styles from './DocsPage.module.css';
 
 interface DocsPageProps {
   title: string,
-  /** Path of the raw markdown */
-  markdownHref: string,
+  /** Path of the raw markdown, shows buttons to view and copy it */
+  markdownHref?: string,
   children: ReactNode,
 }
 
@@ -17,10 +17,12 @@ export const DocsPage: FC<DocsPageProps> = ({ title, markdownHref, children }) =
   <PageLayout className={styles.page}>
     <div className={styles.header}>
       <PageTitle>{title}</PageTitle>
-      <div className={styles.actions}>
-        <LinkButton href={markdownHref} external appearance="tertiary" icon={markdownIcon}>View as Markdown</LinkButton>
-        <CopyMarkdownButton href={markdownHref}/>
-      </div>
+      {markdownHref && (
+        <div className={styles.actions}>
+          <LinkButton href={markdownHref} external appearance="tertiary" icon={markdownIcon}>View as Markdown</LinkButton>
+          <CopyMarkdownButton href={markdownHref}/>
+        </div>
+      )}
     </div>
     {children}
   </PageLayout>

@@ -2,6 +2,22 @@
   max-width: 1200px;
 }
 
+/* long lines are difficult to read (this is about 100 characters), code blocks and tables still use the full width */
+.page :is(p, ul, ol) {
+  max-width: 800px;
+  text-wrap: pretty;
+}
+
+.page p,
+.page :is(ul, ol) > li {
+  line-height: 1.75;
+}
+
+/* same spacing as paragraphs, lists only have a small margin by default */
+.page :is(ul, ol) {
+  margin-bottom: 1.5em;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;

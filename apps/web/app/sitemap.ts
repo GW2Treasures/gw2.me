@@ -11,6 +11,7 @@ export default function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/discover',
     '/extension',
     '/dev/docs',
+    '/dev/docs/integration-guide',
     '/dev/docs/manage-apps',
     '/dev/docs/access-tokens',
     '/dev/docs/refresh-tokens',
