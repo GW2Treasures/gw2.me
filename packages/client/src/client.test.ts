@@ -14,6 +14,17 @@ describe('Gw2MeClient', () => {
     vi.resetAllMocks();
   });
 
+  describe('api', () => {
+    it.each([
+      ['fd1a3b0c-account', 'https://gw2.me/api/accounts/fd1a3b0c-account/subtoken?permissions=account'],
+      ['../../api/user?x=#', 'https://gw2.me/api/accounts/..%2F..%2Fapi%2Fuser%3Fx%3D%23/subtoken?permissions=account'],
+    ])('encodes the account id %s', async (accountId, expected) => {
+      await new Gw2MeClient({ client_id: 'client' }).api('token').subtoken(accountId, { permissions: ['account'] });
+
+      expect(fetchMock.mock.calls[0][0].toString()).toBe(expected);
+    });
+  });
+
   describe('revokeToken', () => {
     it.each([
       ['public', undefined, null],

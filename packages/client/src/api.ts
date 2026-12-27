@@ -71,7 +71,7 @@ export class Gw2MeApi {
    * @see https://gw2.me/dev/docs/gw2-api#subtoken
    */
   subtoken(accountId: string, options?: SubtokenOptions): Promise<SubtokenResponse> {
-    const url = this.#getUrl(`api/accounts/${accountId}/subtoken`);
+    const url = this.#getUrl(`api/accounts/${encodeURIComponent(accountId)}/subtoken`);
 
     if(options?.permissions) {
       url.searchParams.set('permissions', options.permissions.join(','));
