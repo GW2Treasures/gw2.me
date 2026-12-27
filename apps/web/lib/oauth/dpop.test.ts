@@ -48,6 +48,29 @@ describe('dpop', () => {
       expect(result).toHaveProperty('jkt');
     });
 
+    // the proof was issued at 2025-03-31T07:59:40Z
+    it.each([
+      ['client clock is ahead', '2025-03-31T07:59:10Z'],
+      ['client clock is behind', '2025-03-31T08:00:20Z'],
+    ])('tolerates clock skew (%s)', async (_, now) => {
+      vi.setSystemTime(new Date(now));
+
+      await expect(
+        checkProof(validJwt, { htm: 'POST', htu: new URL('http://localhost:4000/api/token') })
+      ).resolves.toHaveProperty('jkt');
+    });
+
+    it.each([
+      ['in the future', '2025-03-31T07:59:09Z'],
+      ['in the past', '2025-03-31T08:00:21Z'],
+    ])('throws if the proof was issued too far %s', async (_, now) => {
+      vi.setSystemTime(new Date(now));
+
+      await expect(
+        checkProof(validJwt, { htm: 'POST', htu: new URL('http://localhost:4000/api/token') })
+      ).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof);
+    });
+
     it('throws if htm does not match', async () => {
       vi.setSystemTime(new Date('2025-03-31T07:59:40Z'));
 

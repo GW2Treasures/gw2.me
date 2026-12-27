@@ -101,7 +101,12 @@ describe('/api/token', () => {
     });
 
     describe('refresh_token', () => {
-      it('Public client', () => expect(handleTokenRequest(request({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.unauthorized_client, 'refresh_token can only be used by confidential clients'));
+      it('Public client with unbound refresh_token', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken' });
+        await expect(handleTokenRequest(request({ grant_type: 'refresh_token', refresh_token: 'foo' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'refresh_token is not DPoP-bound');
+        expect(dbMock.authorization.create).not.toHaveBeenCalled();
+      });
+
       it('Missing refresh_token', () => expect(handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_request, 'Missing refresh_token'));
 
       it('Wrong refresh_token', async () => {
@@ -130,6 +135,13 @@ describe('/api/token', () => {
       const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
       expect(response.access_token).toBeDefined();
       expect(response.refresh_token).toBeUndefined();
+    });
+
+    it('only accepts codes issued to the client', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+
+      await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
+      expect(dbMock.authorization.findUnique).toHaveBeenCalledExactlyOnceWith({ where: { token: 'foo', type: 'Code', clientId: client.id }});
     });
 
     it('skips redirect_uri check for FedCM codes', async () => {
@@ -193,6 +205,13 @@ describe('/api/token', () => {
   });
 
   describe('refresh_token', () => {
+    it('only accepts refresh tokens issued to the client', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken' });
+
+      await handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'refresh' }));
+      expect(dbMock.authorization.findUnique).toHaveBeenCalledExactlyOnceWith({ where: { token: 'refresh', type: 'RefreshToken', clientId: client.id }});
+    });
+
     it('creates an additional access token and keeps the refresh token', async () => {
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, id: 'refresh-id', type: 'RefreshToken', token: 'refresh' });
 
@@ -259,6 +278,67 @@ describe('/api/token', () => {
 
       await expect(handleTokenRequest(dpopRequest(await proof())))
         .rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP public key mismatch');
+    });
+
+    it('returns DPoP-bound refresh_token for public client', async () => {
+      const { jkt, proof } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+
+      const response = await handleTokenRequest(dpopRequest(await proof()));
+
+      expect(response).toMatchObject({ token_type: 'DPoP', refresh_token: expect.any(String) });
+      expect(createdAuthorizations()).toMatchObject([
+        { type: 'RefreshToken', dpopJkt: jkt },
+        { type: 'AccessToken', dpopJkt: jkt, parentAuthorizationId: 'RefreshToken-id' }
+      ]);
+      // required to revoke the refresh token if the code is used again
+      expect(dbMock.authorization.update).toHaveBeenCalledWith({ where: { id: mockAuthorization.id }, data: { parentAuthorizationId: 'RefreshToken-id' }});
+    });
+
+    it('does not bind refresh_token for confidential client', async () => {
+      const { jkt, proof } = await dpopKey();
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+
+      await handleTokenRequest(confidentialRequest({ grant_type: 'authorization_code', code: 'token', redirect_uri: '/redirect' }, { DPoP: await proof() }));
+
+      expect(createdAuthorizations()).toMatchObject([
+        { type: 'RefreshToken', dpopJkt: '' },
+        { type: 'AccessToken', dpopJkt: jkt }
+      ]);
+    });
+
+    describe('refresh_token of public client', () => {
+      const refreshRequest = (proof?: string): OAuth2RequestHandlerProps => ({
+        ...request({ grant_type: 'refresh_token', refresh_token: 'refresh' }),
+        headers: new Headers(proof ? { DPoP: proof } : {}),
+      });
+
+      it('returns access token bound to the same key', async () => {
+        const { jkt, proof } = await dpopKey();
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken', token: 'refresh', dpopJkt: jkt });
+
+        const response = await handleTokenRequest(refreshRequest(await proof()));
+
+        expect(response).toMatchObject({ token_type: 'DPoP', refresh_token: 'refresh' });
+        expect(createdAuthorizations()).toMatchObject([{ type: 'AccessToken', dpopJkt: jkt }]);
+      });
+
+      it('requires proof', async () => {
+        const { jkt } = await dpopKey();
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken', dpopJkt: jkt });
+
+        await expect(handleTokenRequest(refreshRequest())).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP proof required');
+        expect(dbMock.authorization.create).not.toHaveBeenCalled();
+      });
+
+      it('rejects proof signed by a different key', async () => {
+        const { jkt } = await dpopKey();
+        const { proof } = await dpopKey();
+        dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken', dpopJkt: jkt });
+
+        await expect(handleTokenRequest(refreshRequest(await proof()))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_dpop_proof, 'DPoP public key mismatch');
+        expect(dbMock.authorization.create).not.toHaveBeenCalled();
+      });
     });
   });
 

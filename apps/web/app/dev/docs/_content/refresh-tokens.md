@@ -8,12 +8,16 @@ When you get a token, the `expires_in` field indicates how long, in seconds,
 the token is valid for. When a token expires, it becomes invalid.
 If you call a API endpoint with an invalid token, the request returns 401 Unauthorized.
 
-Only confidential applications can refresh an expired access token using
+Confidential applications, and public applications using [DPoP](/dev/docs/access-tokens#dpop), can refresh an expired access token using
 the `refresh_token` you received along with your access token.
 
 ## Public Applications {#public-applications}
 
-Public applications do not receive a refresh token. To get a new access token, send the user through
+Public applications only receive a refresh token if they use [DPoP](/dev/docs/access-tokens#dpop).
+The refresh token is bound to the DPoP key, so you have to store the key pair together with the refresh token.
+If the key pair is lost, the refresh token can't be used anymore.
+
+To get a new access token without a refresh token, send the user through
 the [authorization flow](/dev/docs/access-tokens#user-authorization) again.
 This usually requires no user interaction: If the user is still logged in to gw2.me and has already authorized
 all requested scopes, the consent screen is skipped and the user is immediately redirected back to your application.
@@ -33,14 +37,17 @@ so it is a good practice to handle the 401 Unauthorized response and get a new t
 
 ## Using a Refresh Token {#refresh-token}
 
-To get a fresh access token as a confidential application, send a POST request with `Content-Type: application/x-www-form-urlencoded` to `https://gw2.me/api/token` with the following parameters included in the body.
+To get a fresh access token, send a POST request with `Content-Type: application/x-www-form-urlencoded` to `https://gw2.me/api/token` with the following parameters included in the body.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `grant_type` | `"refresh_token"` | Must be `refresh_token` to receive a fresh access token. |
 | `refresh_token` | `String` | The `refresh_token`. |
 | `client_id` | `String` | The `client_id` of your application. |
-| `client_secret` | `String` | The `client_secret` of your application. |
+| `client_secret` (optional) | `String` | The `client_secret` of your application. Only required for confidential applications. |
+
+Public applications also have to include a `DPoP` header with a [DPoP proof](/dev/docs/access-tokens#dpop),
+signed with the same key that was used when the refresh token was issued. The new access token is bound to this key as well.
 
 The response will contain a fresh access token and the refresh token.
 Always store the `refresh_token` from the response, as it could be different from the one you used.
