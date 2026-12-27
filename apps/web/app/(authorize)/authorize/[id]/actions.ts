@@ -165,10 +165,7 @@ export async function authorizeInternal(
       userId: session.userId
     };
 
-    [,, authorization] = await db.$transaction([
-      // delete old pending authorization codes for this app
-      db.authorization.deleteMany({ where: identifier }),
-
+    [, authorization] = await db.$transaction([
       // create or update applicationGrant
       db.applicationGrant.upsert({
         where: applicationGrantIdentifier,
@@ -181,8 +178,12 @@ export async function authorizeInternal(
         },
         update: {
           scope: scopes,
-          accounts: { set: accountIds.map((id) => ({ id })) },
-          sharedAccounts: { set: sharedAccountIds.map((id) => ({ id })) },
+          // accounts can only be selected if the `accounts` scope is requested,
+          // otherwise keep the previous selection, because it is still used by existing tokens
+          ...(scopes.includes(Scope.Accounts) ? {
+            accounts: { set: accountIds.map((id) => ({ id })) },
+            sharedAccounts: { set: sharedAccountIds.map((id) => ({ id })) },
+          } : {}),
           emailId
         }
       }),

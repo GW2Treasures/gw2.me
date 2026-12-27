@@ -18,12 +18,6 @@ const getUsers = async (applicationId: string, ownerId: string) => {
       _count: { select: { accounts: true }},
       user: { select: { name: true }},
       email: { select: { email: true, verified: true }},
-      authorizations: {
-        take: 1,
-        where: { usedAt: { not: null }},
-        orderBy: { usedAt: 'desc' },
-        select: { usedAt: true }
-      },
     },
     orderBy: { createdAt: 'asc' }
   });
@@ -68,7 +62,7 @@ export default async function ApplicationUsersPage({ params }: PageProps<'/dev/a
         <Users.Column id="scope" title="Scopes" sortBy={({ scope }) => scope.length}>{({ scope }) => scope.join(' ')}</Users.Column>
         <Users.Column id="email" title="Email" sortBy={(user) => getEmail(user)?.email} hidden={!anyHasMail}>{(user) => getEmail(user)?.email}</Users.Column>
         <Users.Column id="accounts" title="Accounts" sortBy={({ _count }) => _count.accounts} align="right">{({ _count }) => _count.accounts}</Users.Column>
-        <Users.Column id="usedAt" title="Last Used" sortBy={({ authorizations }) => authorizations[0]?.usedAt}>{({ authorizations }) => authorizations[0]?.usedAt ? <FormatDate date={authorizations[0].usedAt} relative/> : 'never'}</Users.Column>
+        <Users.Column id="usedAt" title="Last Used" sortBy="usedAt">{({ usedAt }) => usedAt ? <FormatDate date={usedAt} relative/> : 'never'}</Users.Column>
         <Users.Column id="createdAt" title="Created" sortBy="createdAt">{({ createdAt }) => <FormatDate date={createdAt} relative/>}</Users.Column>
       </Users.Table>
     </>

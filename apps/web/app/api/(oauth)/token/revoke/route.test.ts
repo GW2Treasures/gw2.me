@@ -39,7 +39,7 @@ describe('/api/token/revoke', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({});
-    expect(dbMock.authorization.deleteMany).toHaveBeenCalledWith({ where: { token: 'token', clientId: client.id }});
+    expect(dbMock.authorization.deleteMany).toHaveBeenCalledWith({ where: { token: 'token', type: { in: ['AccessToken', 'RefreshToken'] }, clientId: client.id }});
   });
 
   // RFC 7009 §2.2: revocation is idempotent

@@ -33,6 +33,7 @@ describe('/api/accounts/:id/subtoken', () => {
       dpopJkt: '',
       expiresAt: null,
     } as never);
+    dbMock.authorization.update.mockResolvedValue({} as never);
     dbMock.account.findFirst.mockResolvedValue({ apiTokens: [{ id: 'api-token', token: 'gw2-key' }] } as never);
     vi.mocked(fetchGw2Api).mockResolvedValue({ subtoken: 'subtoken' } as never);
 

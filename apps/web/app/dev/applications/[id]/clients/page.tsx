@@ -13,12 +13,22 @@ import { Metadata } from 'next';
 
 const getClients = async (applicationId: string, ownerId: string) => {
   const db = await database();
-  return db.client.findMany({
-    where: { applicationId, application: { ownerId }},
-    include: {
-      _count: { select: { authorizations: { where: { ...notExpired(), type: { in: ['AccessToken', 'RefreshToken'] }}}}}
-    }
-  });
+  const [clients, activeUsers] = await Promise.all([
+    db.client.findMany({
+      where: { applicationId, application: { ownerId }},
+    }),
+
+    // users can have multiple tokens for the same client, this returns one row per client and user
+    db.authorization.groupBy({
+      by: ['clientId', 'userId'],
+      where: { ...notExpired(), type: { in: ['AccessToken', 'RefreshToken'] }, application: { id: applicationId, ownerId }},
+    }),
+  ]);
+
+  return clients.map((client) => ({
+    ...client,
+    activeUsers: activeUsers.filter(({ clientId }) => clientId === client.id).length,
+  }));
 };
 
 export default async function ClientsPage({ params }: PageProps<'/dev/applications/[id]/clients'>) {
@@ -35,7 +45,7 @@ export default async function ClientsPage({ params }: PageProps<'/dev/applicatio
           <Link key={client.id} className={styles.client} href={`/dev/applications/${id}/clients/${client.id}`} aria-label={`Manage client ${client.name}`}>
             <div className={styles.title}>{client.name} <span className={styles.type}>{client.type}</span></div>
             <div>Client ID: <Code inline borderless>{client.id}</Code></div>
-            <div>{client._count.authorizations} active Authorizations</div>
+            <div>{client.activeUsers} active Users</div>
             <div>Created at <FormatDate date={client.createdAt}/></div>
             <Icon className={styles.chevron} icon="chevron-right"/>
           </Link>

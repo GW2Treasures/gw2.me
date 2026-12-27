@@ -18,7 +18,7 @@ async function getUsers() {
   const db = await database();
   return db.user.findMany({
     include: {
-      _count: { select: { applications: true, authorizations: true, accounts: true }},
+      _count: { select: { applications: true, authorizations: { where: { type: { not: 'Code' }}}, accounts: true }},
       sessions: { take: 1, orderBy: { lastUsed: 'desc' }, select: { lastUsed: true }},
       defaultEmail: { select: { email: true }},
       providers: { select: { provider: true, providerAccountId: true, displayName: true }, orderBy: { provider: 'asc' }}

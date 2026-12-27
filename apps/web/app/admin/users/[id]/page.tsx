@@ -30,10 +30,13 @@ const getUser = cache(async function getUser(id: string) {
   return db.user.findUnique({
     where: { id },
     include: {
+      _count: { select: { authorizations: true }},
       authorizations: {
         include: {
           application: { select: { name: true, imageId: true }},
-        }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 250
       },
       accounts: {
         select: { id: true, accountId: true, accountName: true, displayName: true, verified: true, createdAt: true, _count: { select: { apiTokens: true, shares: true }}}
@@ -77,7 +80,7 @@ export default async function AdminUserDetailPage({ params }: PageProps<'/admin/
     <PageLayout>
       <PageTitle>{user.name}</PageTitle>
 
-      <Headline id="authorizations" actions={<ColumnSelection table={Authorizations}/>}>Authorizations ({user.authorizations.length})</Headline>
+      <Headline id="authorizations" actions={<ColumnSelection table={Authorizations}/>}>Authorizations ({user._count.authorizations})</Headline>
       <Authorizations.Table>
         <Authorizations.Column id="id" title="Id" hidden>{({ id }) => <Code inline borderless>{id}</Code>}</Authorizations.Column>
         <Authorizations.Column id="app" title="App">{({ application }) => <FlexRow><ApplicationImage fileId={application.imageId}/> {application.name}</FlexRow>}</Authorizations.Column>

@@ -255,6 +255,8 @@ model ApplicationGrant {
   
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  /// When any authorization of this grant was last used. Kept here because expired authorizations are deleted.
+  usedAt    DateTime?
   
   authorizations Authorization[]
   settings       ApplicationUserSettings?
@@ -280,7 +282,7 @@ model Authorization {
 
   redirectUri   String?
   codeChallenge String?
-  dpopJkt       String @default("") // TODO: once prisma supports NULL in unique compound indexes (prisma/prisma#3197) switch back from empty string to nullable
+  dpopJkt       String @default("") // empty string if not DPoP-bound. TODO: this is not part of a unique index anymore, switch back to nullable
 
   expiresAt DateTime?
   createdAt DateTime  @default(now())
@@ -296,9 +298,20 @@ model Authorization {
   userId String
   user   User   @relation("userAuthorization", fields: [userId], references: [id], onDelete: Cascade)
 
-  applicationGrant ApplicationGrant @relation(fields: [applicationId, userId], references: [applicationId, userId])
+  applicationGrant ApplicationGrant @relation(fields: [applicationId, userId], references: [applicationId, userId], onDelete: Cascade)
 
-  @@unique([userId, type, clientId, dpopJkt])
+  /// Deleting an authorization also deletes its children.
+  /// - Access tokens: the refresh token issued in the same login (null for public clients, they don't get refresh tokens)
+  /// - Refresh tokens: always null
+  /// - Codes: null until redeemed, then the refresh token (or access token for public clients) that was issued for the code.
+  ///   If the code is used again, this token is revoked.
+  parentAuthorizationId String?
+  parentAuthorization   Authorization?  @relation("parentAuthorization", fields: [parentAuthorizationId], references: [id], onDelete: Cascade)
+  childAuthorizations   Authorization[] @relation("parentAuthorization")
+
+  @@index([userId, clientId])
+  @@index([parentAuthorizationId])
+  @@index([expiresAt])
 }
 
 enum AuthorizationType {
