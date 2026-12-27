@@ -105,7 +105,7 @@ If you include the `include_granted_scopes` query parameter
 when requesting user authorization, the access token will include all requested scopes
 in addition to all previously granted scopes.
 
-For example you could just request the `identity` scope at log in,
+For example you could just request the `identify` scope at log in,
 and then later request additional permissions once the user starts a specific workflow in your app.
 If the user logs in again later, the granted scopes would usually not include the scopes required by the advanced workflow.
 But if the login request contains `include_granted_scopes`, the access token
