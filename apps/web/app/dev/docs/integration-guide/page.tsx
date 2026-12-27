@@ -24,5 +24,6 @@ export const metadata: Metadata = {
   description: guideMetadata.description,
   alternates: {
     canonical: '/dev/docs/integration-guide',
+    types: { 'text/markdown': '/dev/docs/integration-guide.md' },
   },
 };

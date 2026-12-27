@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type Answers, createPrompt, getQuestionState, getSteps, questions } from './questions';
+import { type Answers, createMarkdown, createPrompt, getQuestionState, getSteps, questions } from './questions';
 import { steps } from './steps';
 
 vi.mock('@/components/Layout/Code', () => ({ Code: () => null }));
@@ -115,5 +115,36 @@ describe('steps', () => {
     expect(getAuthorize({ ...server, project: 'new', login: 'none', background: 'no' })).not.toContain('Scope.Identify');
     expect(getAuthorize({ ...server, project: 'new', login: 'none', background: 'yes' })).toContain('Scope.Identify');
     expect(getAuthorize({ ...server, project: 'existing', login: 'other', apiKey: 'none', background: 'yes' })).not.toContain('Scope.Identify');
+  });
+});
+
+describe('createMarkdown', () => {
+  const url = new URL('https://gw2.me/dev/docs/integration-guide.md');
+
+  it('explains the questions without answers', () => {
+    const markdown = createMarkdown(steps, new URLSearchParams(), url);
+
+    for(const { id } of questions) {
+      expect(markdown).toContain(`## \`${id}\``);
+    }
+
+    expect(markdown).toContain('Only answer this if `project` is `existing` and `goal` is `api` or `both`.');
+    expect(markdown).not.toMatch(/undefined|missing or invalid\.\*\*/);
+  });
+
+  it('links to an example with complete answers', () => {
+    const example = createMarkdown(steps, new URLSearchParams(), url).match(/<(https:[^>]+)>/)![1];
+
+    expect(getQuestionState(new URL(example).searchParams).complete).toBe(true);
+  });
+
+  it('shows which answer is missing', () => {
+    expect(createMarkdown(steps, new URLSearchParams('project=new&platform=invalid'), url)).toContain('**The answer to `platform` is missing or invalid.**');
+  });
+
+  it('returns the prompt if all questions are answered', () => {
+    const answers: Answers = { project: 'new', platform: 'client', goal: 'login', library: 'oauth' };
+
+    expect(createMarkdown(steps, new URLSearchParams(answers), url)).toBe(createPrompt(steps, answers));
   });
 });

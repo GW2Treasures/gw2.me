@@ -1,4 +1,5 @@
 import { docSlugs, getDoc } from '@/app/dev/docs/docs';
+import { metadata as integrationGuide } from '@/app/dev/docs/integration-guide/metadata';
 import { metadata as overview } from '@/app/dev/docs/_content/index.md';
 import { getUrl } from '@/lib/url';
 
@@ -20,6 +21,7 @@ export async function GET() {
     '## Developer Documentation',
     '',
     await getEntry('/dev/docs.md', overview),
+    await getEntry('/dev/docs/integration-guide.md', integrationGuide),
     ...docs,
     '',
   ].join('\n');
@@ -29,6 +31,6 @@ export async function GET() {
   });
 }
 
-async function getEntry(path: string, { title, description }: typeof overview) {
+async function getEntry(path: string, { title, description }: { title: string, description: string }) {
   return `- [${title}](${await getUrl(path)}): ${description}`;
 }

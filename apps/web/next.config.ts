@@ -57,12 +57,14 @@ const nextConfig: NextConfig = {
     beforeFiles: [
       // `/dev/docs` is not a dynamic route, so it would be used before the rewrites in `afterFiles`
       { source: '/dev/docs', destination: '/dev/docs/md/index', has: [acceptsMarkdown] },
+      // has its own `page.tsx`, the query is included in the rewrite
+      { source: '/dev/docs/integration-guide', destination: '/dev/docs/md/integration-guide', has: [acceptsMarkdown] },
     ],
     afterFiles: [
       // raw markdown of the docs
       { source: '/dev/docs.md', destination: '/dev/docs/md/index' },
       { source: '/dev/docs/:slug.md', destination: '/dev/docs/md/:slug' },
-      // agents can request markdown at the normal URL (docs with their own `page.tsx` still return HTML)
+      // agents can request markdown at the normal URL (docs with their own `page.tsx` need a rewrite in `beforeFiles`)
       { source: '/dev/docs/:slug', destination: '/dev/docs/md/:slug', has: [acceptsMarkdown] },
     ],
     fallback: [],

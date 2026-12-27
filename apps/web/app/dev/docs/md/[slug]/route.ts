@@ -3,7 +3,7 @@ import { getBaseUrl, getUrl } from '@/lib/url';
 import { notFound } from 'next/navigation';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { docSlugs, getDoc } from '../../docs';
+import { docSlugs, getDoc, markdownSlugs } from '../../docs';
 
 // `BASE_URL` is only available at runtime
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: RouteContext<'/dev/docs/md/[sl
   }
 
   const markdown = await readFile(join(process.cwd(), 'app/dev/docs/_content', `${slug}.md`), 'utf-8');
-  const content = makeLinksAbsolute(markdown, await getBaseUrl(), docSlugs);
+  const content = makeLinksAbsolute(markdown, await getBaseUrl(), markdownSlugs);
 
   return new Response(`${content.trimEnd()}\n\n${await getFooter(slug)}`, {
     headers: {
@@ -42,6 +42,7 @@ async function getFooter(currentSlug: string) {
     '',
     'More gw2.me documentation:',
     '',
+    `- [Integration Guide](${await getUrl('/dev/docs/integration-guide.md')})`,
     ...links,
     `- [All documentation](${await getUrl('/llms.txt')})`,
     '',

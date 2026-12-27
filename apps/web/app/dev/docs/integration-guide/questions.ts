@@ -175,6 +175,47 @@ export function getSteps<Content>(steps: GuideStep<Content>[], answers: Answers)
     .map((step) => ({ ...step, parts: step.parts.filter((part) => matches(part.when, answers)) }));
 }
 
+/**
+ * Create the markdown version of the guide.
+ * Contains the instructions if all questions are answered, otherwise explains how to answer them.
+ */
+export function createMarkdown(steps: GuideStep<unknown>[], params: URLSearchParams, url: URL): string {
+  const { answers, visible, complete } = getQuestionState(params);
+
+  if(complete) {
+    return createPrompt(steps, answers);
+  }
+
+  const example = new URL(url);
+  example.search = new URLSearchParams({ project: 'new', platform: 'server', goal: 'both', login: 'none', background: 'no', library: 'oauth' }).toString();
+
+  return [
+    '# Integration Guide',
+    'Get the steps for adding gw2.me to a new or existing app. The steps depend on the app, so you have to answer some questions first.',
+    [
+      '1. Answer the questions below, in this order. Skip questions if their condition is not met. If you can\'t find the answer in the codebase, ask the developer.',
+      `2. Open this page again with the answers as query parameters, for example <${example}>.`,
+    ].join('\n'),
+    'If an answer is missing or invalid, you get this page again.',
+    // only show this if there are already some answers
+    ...(questions.some(({ id }) => params.has(id)) ? [`**The answer to \`${visible.at(-1)!.id}\` is missing or invalid.**`] : []),
+    ...questions.map(({ id, label, when, options }) => [
+      `## \`${id}\``,
+      '',
+      label,
+      ...(when ? ['', `Only answer this if ${describeCondition(when)}.`] : []),
+      '',
+      ...options.map((option) => `- \`${option.value}\`: ${option.label}. ${option.description}`),
+    ].join('\n')),
+  ].join('\n\n') + '\n';
+}
+
+function describeCondition(condition: Condition): string {
+  return Object.entries(condition)
+    .map(([id, values]) => `\`${id}\` is ${values.map((value) => `\`${value}\``).join(' or ')}`)
+    .join(' and ');
+}
+
 /** Create the instructions for coding agents */
 export function createPrompt(steps: GuideStep<unknown>[], answers: Answers): string {
   const facts = questions
