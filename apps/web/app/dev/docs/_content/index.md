@@ -16,6 +16,8 @@ so their users can use gw2.me to authorize the app to access the Guild Wars 2 AP
 
 Most of these steps can be handled by using existing OAuth2 libraries or the gw2.me specific [client libraries](/dev/docs/libraries).
 
+::guide
+
 ## OAuth2 URLs {#urls}
 
 | Endpoint | URL |

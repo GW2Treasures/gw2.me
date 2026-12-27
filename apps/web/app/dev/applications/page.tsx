@@ -1,4 +1,5 @@
 import { ApplicationImage } from '@/components/Application/ApplicationImage';
+import { IntegrationGuideBanner } from '@/components/Docs/IntegrationGuideBanner';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { database } from '@/lib/database';
 import { getSessionOrRedirect } from '@/lib/session';
@@ -39,6 +40,8 @@ export default async function DevPage() {
         <Applications.Column id="users" title="Users" sortBy={({ _count }) => _count.users}>{({ _count }) => _count.users}</Applications.Column>
         <Applications.Column id="actions" title="Actions" small>{({ id }) => (<LinkButton href={`/dev/applications/${id}`} icon="settings">Manage</LinkButton>)}</Applications.Column>
       </Applications.Table>
+
+      <IntegrationGuideBanner/>
     </PageLayout>
   );
 }

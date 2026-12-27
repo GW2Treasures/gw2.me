@@ -55,6 +55,7 @@ describe('markdown plugins', () => {
   it('transforms directives', async () => {
     expect((await compile(':::do\nText\n:::')).html).toBe('<example type="do"><p>Text</p></example>');
     expect((await compile('::logo{icon="gw2me" color="#b7000d"}')).html).toBe('<logo icon="gw2me" color="#b7000d"></logo>');
+    expect((await compile('::guide')).html).toBe('<guide></guide>');
   });
 
   it('unwraps images in directives and sets their size', async () => {

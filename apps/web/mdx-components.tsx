@@ -1,4 +1,5 @@
 import { BrandingExample, BrandingExamples, BrandingLogo, BrandingLogos } from '@/components/Docs/Branding';
+import { IntegrationGuideBanner } from '@/components/Docs/IntegrationGuideBanner';
 import { Code } from '@/components/Layout/Code';
 import { Highlight } from '@/components/Layout/Highlight';
 import { HighlightUrl } from '@/components/Layout/HighlightUrl';
@@ -73,6 +74,7 @@ const components = {
   codeblock: CodeBlock,
   example: BrandingExample,
   examples: BrandingExamples,
+  guide: IntegrationGuideBanner,
   h2: ({ children, id }: ChildrenProps & { id?: string }) => <Headline id={id!}>{children}</Headline>,
   logo: BrandingLogo,
   logos: BrandingLogos,

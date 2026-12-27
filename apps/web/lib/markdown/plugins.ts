@@ -72,6 +72,7 @@ const directives: Partial<Record<string, { name: string, props?: Record<string, 
   examples: { name: 'examples' },
   do: { name: 'example', props: { type: 'do' }},
   dont: { name: 'example', props: { type: 'dont' }},
+  guide: { name: 'guide' },
 };
 
 /** Transforms directives to elements */
