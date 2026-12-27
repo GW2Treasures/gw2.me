@@ -4,13 +4,16 @@ import { Button } from '@gw2treasures/ui/components/Form/Button';
 import { CopyButton } from '@gw2treasures/ui/components/Form/Buttons/CopyButton';
 import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { List } from '@gw2treasures/ui/components/Layout/List';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { type FC, Fragment, type ReactNode, startTransition, Suspense, useEffect, useRef, useState } from 'react';
 import styles from './guide.module.css';
 import { createPrompt, getQuestionState, getSteps, groupParts, type GuideStep, type QuestionId, questions } from './questions';
+import { getStoredAnswers, storeAnswers } from './stored-answers';
 
 interface GuideProps {
   steps: GuideStep<ReactNode>[],
+  /** Remember the answers in this browser, only used for logged in users */
+  rememberAnswers: boolean,
 }
 
 export const Guide: FC<GuideProps> = (props) => {
@@ -30,9 +33,20 @@ interface GuideContentProps extends GuideProps {
   params: Pick<URLSearchParams, 'get'>,
 }
 
-const GuideContent: FC<GuideContentProps> = ({ steps, params }) => {
+const GuideContent: FC<GuideContentProps> = ({ steps, rememberAnswers, params }) => {
+  const router = useRouter();
   const { answers, visible, complete } = getQuestionState(params);
   const hasAnswers = Object.keys(answers).length > 0;
+
+  // restore the answers when the user returns to the guide, answers in the URL (for example of a shared link) have priority
+  useEffect(() => {
+    const stored = rememberAnswers && !hasAnswers && getStoredAnswers();
+
+    if(stored) {
+      // not `history.replaceState`, because Next.js doesn't handle it yet in the effects of the first render
+      router.replace(`?${stored}${window.location.hash}`, { scroll: false });
+    }
+  }, [rememberAnswers, hasAnswers, router]);
 
   // answered questions are collapsed, unless the user wants to change the answer
   const [editing, setEditing] = useState<QuestionId>();
@@ -61,6 +75,10 @@ const GuideContent: FC<GuideContentProps> = ({ steps, params }) => {
     const search = new URLSearchParams({ ...answers, [id]: value });
     moveFocusFrom.current = id;
 
+    if(rememberAnswers) {
+      storeAnswers(search);
+    }
+
     // Next.js updates the search params in a transition, collapse the question at the same time
     startTransition(() => {
       setEditing(undefined);
@@ -69,6 +87,8 @@ const GuideContent: FC<GuideContentProps> = ({ steps, params }) => {
   };
 
   const handleStartOver = () => {
+    // also delete them if they were stored before the user logged out
+    storeAnswers(undefined);
     moveFocusFrom.current = questions[0].id;
 
     startTransition(() => {

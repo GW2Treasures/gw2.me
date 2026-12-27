@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <PageLayout thin>
       <PageTitle>Privacy Policy</PageTitle>
-      <p>Last updated December 26, 2026</p>
+      <p>Last updated December 27, 2026</p>
 
       <p>This Privacy Policy explains which personal data gw2.me collects, how we use it, and which rights you have. It applies to the website gw2.me and its APIs. It does not apply to other websites or to third-party applications that use gw2.me.</p>
 
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
 
       <p>gw2.me uses log files to operate the website, to find and fix problems, and to prevent abuse. The information collected in log files may include IP addresses, browser type, date and time, requested pages, and technical information about the requests processed by gw2.me.</p>
 
-      <Headline id="cookies">Cookies</Headline>
+      <Headline id="cookies">Cookies and Local Storage</Headline>
 
       <p>gw2.me only uses cookies that are strictly necessary to operate the website. We do not use cookies for analytics or advertising. The following information is stored in cookies:</p>
 
@@ -72,6 +72,8 @@ export default function PrivacyPage() {
         <li>The user you last logged in as, to simplify your next login (up to one year)</li>
         <li>The state of a login in progress and login errors (up to 10 minutes)</li>
       </List>
+
+      <p>If you are logged in, we may also use the local storage of your browser to remember your preferences and inputs, so you don&apos;t have to enter them again. This information stays in your browser, is not used for analytics or advertising, and is kept until you delete it, for example by clearing the website data in your browser settings.</p>
 
       <Headline id="retention">Retention</Headline>
 

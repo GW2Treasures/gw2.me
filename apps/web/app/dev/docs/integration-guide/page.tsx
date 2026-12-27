@@ -1,11 +1,14 @@
 import { DocsPage } from '@/components/Docs/DocsPage';
+import { getSession } from '@/lib/session';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Guide } from './guide';
 import { metadata as guideMetadata } from './metadata';
 import { steps } from './steps';
 
-export default function DevDocsIntegrationGuidePage() {
+export default async function DevDocsIntegrationGuidePage() {
+  const session = await getSession();
+
   return (
     <DocsPage title={guideMetadata.title}>
       <p>
@@ -14,7 +17,7 @@ export default function DevDocsIntegrationGuidePage() {
         If you get stuck, <Link href="/dev/docs#support">ask for help</Link>.
       </p>
 
-      <Guide steps={steps}/>
+      <Guide steps={steps} rememberAnswers={session !== undefined}/>
     </DocsPage>
   );
 }
