@@ -1,6 +1,7 @@
 import { Gw2MeApi, type ApiOptions } from './api.js';
 import { Gw2MeError, Gw2MeOAuthError } from './error.js';
 import { Gw2MeFedCM } from './fed-cm.js';
+import { fetchWithDPoP } from './fetch-dpop.js';
 import { type ClientInfo, type DPoPCallback, type Options, Scope } from './types.js';
 import { jsonOrError } from './util.js';
 
@@ -149,12 +150,6 @@ export class Gw2MeClient {
     const url = this.#getUrl('/oauth2/par');
     const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
 
-    // use DPoP if key pair is provided
-    if(params.dpop) {
-      // generate DPoP proof
-      headers.DPoP = await params.dpop({ htm: 'POST', htu: url.toString() });
-    }
-
     // create params
     const urlParams = constructAuthorizationParams(this.#client.client_id, params);
 
@@ -163,13 +158,13 @@ export class Gw2MeClient {
       headers.Authorization = this.#getAuthorizationHeader();
     }
 
-    // send PAR
-    const response: PushedAuthorizationRequestResponse = await fetch(url, {
+    // send PAR (using DPoP if the callback is provided)
+    const response: PushedAuthorizationRequestResponse = await fetchWithDPoP(url, {
       method: 'POST',
       headers,
       body: urlParams,
       cache: 'no-store',
-    }).then(jsonOrError<PushedAuthorizationRequestResponse>);
+    }, params.dpop).then(jsonOrError<PushedAuthorizationRequestResponse>);
 
     return response;
   }
@@ -196,19 +191,12 @@ export class Gw2MeClient {
 
     const url = this.#getUrl('/api/token');
 
-    if(dpop) {
-      headers.DPoP = await dpop({
-        htm: 'POST',
-        htu: url.toString(),
-      });
-    }
-
-    const token = await fetch(url, {
+    const token = await fetchWithDPoP(url, {
       method: 'POST',
       headers,
       body: data,
       cache: 'no-store'
-    }).then(jsonOrError<TokenResponse>);
+    }, dpop).then(jsonOrError<TokenResponse>);
 
     return token;
   }
@@ -233,19 +221,12 @@ export class Gw2MeClient {
 
     const url = this.#getUrl('/api/token');
 
-    if(dpop) {
-      headers.DPoP = await dpop({
-        htm: 'POST',
-        htu: url.toString(),
-      });
-    }
-
-    const token = await fetch(url, {
+    const token = await fetchWithDPoP(url, {
       method: 'POST',
       headers,
       body: data,
       cache: 'no-store',
-    }).then(jsonOrError<TokenResponse>);
+    }, dpop).then(jsonOrError<TokenResponse>);
 
     return token;
   }

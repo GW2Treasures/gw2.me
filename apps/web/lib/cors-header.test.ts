@@ -6,12 +6,12 @@ describe('corsHeaders', () => {
     expect(corsHeaders(new Request('https://gw2.me/api/user'))).toStrictEqual({ Vary: 'Origin' });
   });
 
-  it('exposes WWW-Authenticate', () => {
+  it('exposes WWW-Authenticate and DPoP-Nonce', () => {
     const headers = corsHeaders(new Request('https://gw2.me/api/user', { headers: { Origin: 'https://example.com' }}));
 
     expect(headers).toMatchObject({
       'Access-Control-Allow-Origin': 'https://example.com',
-      'Access-Control-Expose-Headers': 'WWW-Authenticate',
+      'Access-Control-Expose-Headers': 'WWW-Authenticate, DPoP-Nonce',
     });
     expect(headers).not.toHaveProperty('Access-Control-Allow-Headers');
   });

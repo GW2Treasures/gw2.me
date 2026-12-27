@@ -21,6 +21,7 @@
   "scripts": {
     "build": "tsdown src/index.ts src/dpop.ts src/pkce.ts",
     "lint": "eslint .",
+    "test": "vitest",
     "publish-package": "gw2treasures-publish-package"
   },
   "repository": {
@@ -55,7 +56,8 @@
     "publint": "0.3.25",
     "tsdown": "0.23.13",
     "typescript": "7.1.2",
-    "undici-types": "8.14.1"
+    "undici-types": "8.14.1",
+    "vitest": "5.1.2"
   },
   "publishConfig": {
     "access": "public",

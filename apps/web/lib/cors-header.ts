@@ -19,7 +19,8 @@ export function corsHeaders(request: Request, { credentials = false }: CorsOptio
     'Access-Control-Allow-Origin': request.headers.get('Origin')!,
     ...(credentials ? { 'Access-Control-Allow-Credentials': 'true' } : {}),
     // allow clients to read the authentication challenges of error responses (RFC 6750 §3, RFC 9449 §7.1)
-    'Access-Control-Expose-Headers': 'WWW-Authenticate',
+    // and the nonce required for DPoP proofs (RFC 9449 §8)
+    'Access-Control-Expose-Headers': 'WWW-Authenticate, DPoP-Nonce',
     ...(request.method === 'OPTIONS' ? {
       'Access-Control-Allow-Methods': 'OPTIONS, GET, POST',
       // `dpop` is required to send DPoP proofs (RFC 9449 §4.1)

@@ -214,6 +214,8 @@ const accessToken = await client.getAccessToken({
 });
 ```
 
+If gw2.me requires a nonce, the request is automatically sent again with the nonce, so the `dpop` callback can be called multiple times. If you don't use `createDPoPJwt`, make sure to create a new proof for each call and to include `params.nonce` as `nonce` claim if it is set.
+
 ## License
 
 **@gw2me/client** is licensed under the [MIT License](./LICENSE).
