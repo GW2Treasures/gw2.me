@@ -373,8 +373,8 @@ importers:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.19(supports-color@8.1.1))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       nodemailer:
-        specifier: 11.2.0
-        version: 11.2.0
+        specifier: 11.3.0
+        version: 11.3.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -3826,8 +3826,8 @@ packages:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
     engines: {node: '>=18'}
 
-  nodemailer@11.2.0:
-    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
+  nodemailer@11.3.0:
+    resolution: {integrity: sha512-00pNn/8K3BI7rff7NzXkxNfzZ5c9mjqgsgQ0nzRzTE9IvrZgTwxWwrB8SRTdKnsH+vtmcQIRo2e9f+xlx088jA==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -8337,7 +8337,7 @@ snapshots:
 
   node-releases@2.0.69: {}
 
-  nodemailer@11.2.0: {}
+  nodemailer@11.3.0: {}
 
   normalize-path@3.0.0: {}
 
