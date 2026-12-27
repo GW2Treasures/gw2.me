@@ -137,6 +137,13 @@ describe('/api/token', () => {
       expect(response.refresh_token).toBeUndefined();
     });
 
+    it('only accepts codes issued to the client', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+
+      await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }));
+      expect(dbMock.authorization.findUnique).toHaveBeenCalledExactlyOnceWith({ where: { token: 'foo', type: 'Code', clientId: client.id }});
+    });
+
     it('skips redirect_uri check for FedCM codes', async () => {
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: FEDCM_REDIRECT_URI_MARKER });
 
@@ -198,6 +205,13 @@ describe('/api/token', () => {
   });
 
   describe('refresh_token', () => {
+    it('only accepts refresh tokens issued to the client', async () => {
+      dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, type: 'RefreshToken' });
+
+      await handleTokenRequest(confidentialRequest({ grant_type: 'refresh_token', refresh_token: 'refresh' }));
+      expect(dbMock.authorization.findUnique).toHaveBeenCalledExactlyOnceWith({ where: { token: 'refresh', type: 'RefreshToken', clientId: client.id }});
+    });
+
     it('creates an additional access token and keeps the refresh token', async () => {
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, id: 'refresh-id', type: 'RefreshToken', token: 'refresh' });
 
@@ -277,6 +291,8 @@ describe('/api/token', () => {
         { type: 'RefreshToken', dpopJkt: jkt },
         { type: 'AccessToken', dpopJkt: jkt, parentAuthorizationId: 'RefreshToken-id' }
       ]);
+      // required to revoke the refresh token if the code is used again
+      expect(dbMock.authorization.update).toHaveBeenCalledWith({ where: { id: mockAuthorization.id }, data: { parentAuthorizationId: 'RefreshToken-id' }});
     });
 
     it('does not bind refresh_token for confidential client', async () => {

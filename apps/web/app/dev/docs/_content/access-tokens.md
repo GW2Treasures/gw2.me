@@ -57,7 +57,7 @@ See [Issuer Identification](#issuer-identification) for more details on the `iss
 
 ## Access Token {#access-token}
 
-Next you will have to exchange the authorization code obtained in the first step for an access token (and refresh token).
+Next you will have to exchange the authorization code obtained in the first step for an access token (and [refresh token](/dev/docs/refresh-tokens)).
 
 You will have to make a POST request with `Content-Type: application/x-www-form-urlencoded` to `https://gw2.me/api/token` with the following parameters included in the body.
 
@@ -75,6 +75,8 @@ The client secret can either be passed using "Basic" HTTP Authentication (also c
 using the `client_id` as username and the `client_secret` as password,
 or by using `client_secret_post` auth, passing the `client_secret` as
 body parameter as part of the token response.
+
+To use [DPoP](#dpop), include a proof in the `DPoP` header. Public applications only receive a refresh token if they use DPoP.
 
 Each authorization code can only be used once. If a code is used again, the request is denied and all tokens issued for that code are revoked.
 
