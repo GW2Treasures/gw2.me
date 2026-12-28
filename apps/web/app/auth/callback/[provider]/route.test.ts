@@ -72,9 +72,38 @@ describe('/auth/callback/[provider]', () => {
 
     const response = await callback();
 
-    expect(response.headers.get('Location')).toBe('https://gw2.me/profile');
+    expect(response.headers.get('Location')).toBe('https://gw2.me/continue');
     expect(dbMock.userProviderRequest.delete).toHaveBeenCalledWith({ where: { state: 'state', provider: 'discord' }});
     expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-id' }));
+  });
+
+  it('new users have to confirm their username', async () => {
+    mockRequest('login');
+
+    await callback();
+
+    expect(dbMock.userProvider.create.mock.calls[0][0].data.user).toEqual({
+      create: { name: 'user', interstitials: { create: { type: 'ConfirmUsername', blocking: true }}}
+    });
+  });
+
+  it.each([
+    ['user', 'user'],
+    // never suggest invalid usernames
+    ['u', undefined],
+  ])('stores the original username if it is already taken (%s)', async (username, requestedUsername) => {
+    mockRequest('login');
+    provider.getUser.mockResolvedValue({ accountId: 'discord-id', accountName: 'Discord', username, token: {}});
+    dbMock.user.findFirst.mockResolvedValue({ id: 'other-user-id' } as never);
+
+    await callback();
+
+    expect(dbMock.userProvider.create.mock.calls[0][0].data.user).toEqual({
+      create: {
+        name: expect.stringMatching(new RegExp(`^${username}-[\\w-]{6}$`)),
+        interstitials: { create: { type: 'ConfirmUsername', blocking: true, requestedUsername }}
+      }
+    });
   });
 
   it('adds a provider to the user who started it', async () => {

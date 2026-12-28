@@ -1,0 +1,33 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.intro {
+  margin: 0;
+}
+
+.description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 2px solid var(--color-border);
+  padding-top: 16px;
+}
+
+.button.button {
+  justify-content: center;
+}
+
+/* don't stretch the label, so the icon is centered together with it */
+.button.button > span {
+  flex: none;
+}

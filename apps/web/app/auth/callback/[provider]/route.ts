@@ -11,6 +11,8 @@ import { unstable_rethrow as rethrow } from 'next/navigation';
 import { NextRequest, NextResponse, userAgent } from 'next/server';
 import { handleNewEmail } from './email';
 import { getUrl } from '@/lib/url';
+import { getContinueUrl } from '@/lib/interstitials/continue-url';
+import { isValidUsername } from '@/lib/username-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +55,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
   }
 
   // handle return url (`parseLoginStateCookie` only returns same-origin paths)
-  let returnUrl = loginState.returnTo;
+  const returnUrl = loginState.returnTo;
 
   let requestType: UserProviderRequestType | undefined;
 
@@ -154,12 +156,26 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
       // this is a new signup
       if(authRequest.type === 'login') {
         // if the username already exists in the db we append a random string
-        const username = await db.user.findFirst({ where: { name: profile.username }})
+        const isUsernameTaken = await db.user.findFirst({ where: { name: profile.username }});
+        const username = isUsernameTaken
           ? `${profile.username}-${randomBytes(4).toString('base64url')}`
           : profile.username;
 
-        // create a new user when creating the provider in the db
-        user = { create: { name: username }};
+        // create a new user when creating the provider in the db.
+        // The username comes from the provider, so the user has to confirm it before any application can see it
+        user = {
+          create: {
+            name: username,
+            interstitials: {
+              create: {
+                type: 'ConfirmUsername',
+                blocking: true,
+                // suggest the original username instead of the one with the random string
+                requestedUsername: isUsernameTaken && isValidUsername(profile.username) ? profile.username : undefined,
+              }
+            }
+          }
+        };
       } else {
         // this is a user adding a new login provider
         user = { connect: { id: authRequest.userId! }};
@@ -181,12 +197,6 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
       await handleNewEmail(newUserId, profile);
 
       userId = newUserId;
-    }
-
-    if(!returnUrl) {
-      returnUrl = authRequest.type === UserProviderRequestType.add
-        ? '/providers'
-        : '/profile';
     }
 
     // replace the existing session with a new one, so a session id is never reused across logins
@@ -212,7 +222,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/auth/
 
     // redirect
     return NextResponse.redirect(
-      await getUrl(returnUrl),
+      await getUrl(authRequest.type === UserProviderRequestType.add ? returnUrl ?? '/providers' : getContinueUrl(returnUrl)),
       { headers: { 'Set-Login': 'logged-in' }}
     );
   } catch(error) {

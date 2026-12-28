@@ -127,7 +127,7 @@ describe('submitRegistration (new)', () => {
 
     expect(dbMock.user.create).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'user', webAuthnUserId: 'webauthn-id' }}));
     expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ userId: 'new-user-id' }));
-    expect(redirect).toHaveBeenCalledWith('/profile');
+    expect(redirect).toHaveBeenCalledWith('/continue');
   });
 
   it.each(invalidUsernames)('rejects invalid usernames (%s)', async (_, username) => {

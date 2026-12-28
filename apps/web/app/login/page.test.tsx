@@ -14,11 +14,12 @@ describe('LoginPage', () => {
   });
 
   it.each([
-    [undefined, '/profile'],
-    ['/accounts?a=b', '/accounts?a=b'],
-    ['https://example.com/', '/profile'],
-    ['//example.com', '/profile'],
-    [['/accounts', '/applications'], '/profile'],
+    [undefined, '/continue'],
+    ['/accounts?a=b', '/continue?returnTo=%2Faccounts%3Fa%3Db'],
+    ['/authorize/request-id', '/authorize/request-id'],
+    ['https://example.com/', '/continue'],
+    ['//example.com', '/continue'],
+    [['/accounts', '/applications'], '/continue'],
   ])('redirects logged in users with returnTo=%j to %s', async (returnTo, expected) => {
     await expect(LoginPage({ params: Promise.resolve({}), searchParams: Promise.resolve({ returnTo }) })).rejects.toThrow('redirect');
     expect(redirect).toHaveBeenLastCalledWith(expected);
