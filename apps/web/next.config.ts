@@ -85,7 +85,7 @@ export default async function config(phase: string): Promise<NextConfig> {
     'default-src \'self\'',
     `script-src 'self' ${scriptSrc}`,
     'style-src \'self\' \'unsafe-inline\'',
-    'img-src \'self\' render.guildwars2.com gravatar.com',
+    'img-src \'self\' render.guildwars2.com',
     'font-src \'self\'',
     'connect-src \'self\'',
     'object-src \'none\'',

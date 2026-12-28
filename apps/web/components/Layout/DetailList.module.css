@@ -1,0 +1,26 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  margin: 0;
+  /* borders between the cells, browsers without support for gap decorations (Firefox, Safari) only show the outer border */
+  rule: 1px solid var(--color-border-dark);
+  rule-visibility-items: around;
+  border: 1px solid var(--color-border-dark);
+  border-radius: 4px;
+}
+
+.detail {
+  padding: 12px 16px;
+}
+
+.label {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.value {
+  margin: 0;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
