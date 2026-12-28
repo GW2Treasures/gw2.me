@@ -19,13 +19,21 @@ export const PasskeyRegistrationButton: FC = () => {
 
     try {
       // get registration options from server
-      const { options, challenge } = await getRegistrationOptions({ type: 'add' });
+      const registrationOptions = await getRegistrationOptions({ type: 'add' });
+
+      if('error' in registrationOptions) {
+        notice.show({ type: 'error', children: registrationOptions.error });
+        return;
+      }
 
       // start passkey registration
-      const registration = await startRegistration({ optionsJSON: options });
+      const registration = await startRegistration({ optionsJSON: registrationOptions.options });
 
       // submit registration to server to verify challenge and store passkey
-      await submitRegistration({ type: 'add' }, challenge, registration);
+      const { error } = await submitRegistration({ type: 'add' }, registrationOptions.challenge, registration);
+
+      // successful registrations redirect, so this is only reached if there was an error
+      notice.show({ type: 'error', children: error });
     } catch (e) {
       rethrow(e);
       console.error(e);
