@@ -158,11 +158,12 @@ const isSupported = client.fedCM.isSupported();
 // initiate a FedCM request
 const { token: code } = await client.fedCM.request({
   scopes: [Scope.Identify],
+  ...challenge, // see PKCE below
   // ...additional properties here
 });
 
 // The received code can now be exchanged for an access token using the regular client functions
-const accessToken = await client.getAccessToken({ code });
+const accessToken = await client.getAccessToken({ code, code_verifier, redirect_uri: 'fed-cm' });
 ```
 
 ### PCKE

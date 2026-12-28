@@ -69,7 +69,7 @@ You will have to make a POST request with `Content-Type: application/x-www-form-
 | `code` | `String` | The authorization code received as callback from the authorization request. |
 | `client_id` | `String` | The `client_id` of your application. |
 | `client_secret` (optional) | `String` | The `client_secret` of your application. Only required for your confidential applications. |
-| `redirect_uri` | `String` | This must be the same `redirect_uri` as used in the authorization request. |
+| `redirect_uri` | `String` | This must be the same `redirect_uri` as used in the authorization request. For codes received from [FedCM](/dev/docs/fed-cm), `fed-cm` can be used. |
 | `code_verifier` (optional) | `String` | PKCE challenge verifier used to calculate `code_challenge`. |
 
 Confidential applications have to authenticate themselves using their client secret.

@@ -29,7 +29,8 @@ export type TokenType = 'Bearer' | 'DPoP';
 
 export interface AuthTokenParams {
   code: string,
-  redirect_uri: string,
+  /** Has to be the same as in the authorization request. For codes received from FedCM, `fed-cm` can be used. */
+  redirect_uri: 'fed-cm' | (string & {}),
   code_verifier?: string,
   dpop?: DPoPCallback,
 }

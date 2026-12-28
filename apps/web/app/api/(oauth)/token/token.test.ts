@@ -89,6 +89,11 @@ describe('/api/token', () => {
         await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/wrong' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
       });
 
+      it('Only accepts redirect_uri fed-cm for FedCM codes', async () => {
+        dbMock.authorization.findUnique.mockResolvedValue(mockAuthorization);
+        await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: 'fed-cm' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
+      });
+
       it('Rejects code without redirect_uri', async () => {
         dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: null });
         await expect(handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/redirect' }))).rejects.toBeOAuth2Error(OAuth2ErrorCode.invalid_grant, 'Invalid redirect_url');
@@ -144,10 +149,10 @@ describe('/api/token', () => {
       expect(dbMock.authorization.findUnique).toHaveBeenCalledExactlyOnceWith({ where: { token: 'foo', type: 'Code', clientId: client.id }});
     });
 
-    it('skips redirect_uri check for FedCM codes', async () => {
+    it.each(['fed-cm', '/anything'])('accepts redirect_uri %s for FedCM codes', async (redirect_uri) => {
       dbMock.authorization.findUnique.mockResolvedValue({ ...mockAuthorization, redirectUri: FEDCM_REDIRECT_URI_MARKER });
 
-      const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri: '/anything' }));
+      const response = await handleTokenRequest(request({ grant_type: 'authorization_code', code: 'foo', redirect_uri }));
       expect(response.access_token).toBeDefined();
     });
 
