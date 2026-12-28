@@ -23,7 +23,7 @@ This usually requires no user interaction: If the user is still logged in to gw2
 all requested scopes, the consent screen is skipped and the user is immediately redirected back to your application.
 
 Set `prompt=none` if you never want to show a login or consent screen, for example when getting a new token
-without the user having clicked a login button. If the user is not logged in or has not authorized all requested scopes,
+without the user having clicked a login button. If the user is not logged in, has not authorized all requested scopes, or has to do something on gw2.me first (for example confirm their username),
 they are redirected back to your application with `error=access_denied`.
 In this case, show a login button that starts the flow without `prompt=none`.
 
