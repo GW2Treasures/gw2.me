@@ -287,6 +287,8 @@ model ApplicationGrant {
   
   authorizations Authorization[]
   settings       ApplicationUserSettings?
+
+  @@index([applicationId, usedAt])
 }
 
 model ApplicationUserSettings {
@@ -364,6 +366,9 @@ model AuthorizationRequest {
   expiresAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 enum AuthorizationRequestType {
@@ -480,4 +485,6 @@ model ApiRequest {
   responseTimeMs Float
 
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
