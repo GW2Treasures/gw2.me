@@ -20,6 +20,7 @@ import { OAuth2ErrorCode } from '@/lib/oauth/error';
 import { notExpired } from '@/lib/db/helper';
 import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
 import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
+import { getPendingInterstitial } from '@/lib/interstitials';
 
 export interface AuthorizeActionParams {
   clientId: string,
@@ -73,6 +74,11 @@ export async function authorizeInternal(
 
   if(!session) {
     return { error: 'Not logged in' };
+  }
+
+  // never issue a code while a blocking interstitial is pending, the authorize page shows it
+  if(await getPendingInterstitial(session.userId, { blockingOnly: true })) {
+    return redirect(`/authorize/${id}`);
   }
 
 

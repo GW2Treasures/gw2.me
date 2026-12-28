@@ -26,6 +26,8 @@ import { Select } from '@gw2treasures/ui/components/Form/Select';
 import { isExpired } from '@/lib/date';
 import { AuthorizationRequest } from '../types';
 import { normalizeScopes } from '@/app/(authorize)/oauth2/authorize/validate';
+import { getPendingInterstitial } from '@/lib/interstitials';
+import { Interstitial } from '@/components/Interstitial/Interstitial';
 
 const getPendingAuthorizationRequest = cache(
   async (id: string) => {
@@ -85,12 +87,19 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
   const oldScopes = Array.from(previousScope).filter((scope) => scopes.has(scope));
 
   // handle prompt!=consent
-  // TODO: is this required? This should already be handled in the OAuth2 entrypoint (/oauth2/authorize).
-  //   All requests getting here should always show the consent screen.
+  // The entrypoints (/oauth2/authorize and /fed-cm/assert) already authorize requests immediately if possible,
+  // so this is only reached if the user had to login or resolve an interstitial first.
   const allPreviouslyAuthorized = newScopes.length === 0;
-  const canImmediateAuthorize = authRequest.type === AuthorizationRequestType.OAuth2 && authRequest.data.prompt !== 'consent';
+  const prompt = authRequest.type !== AuthorizationRequestType.FedCM ? authRequest.data.prompt : undefined;
+  const canImmediateAuthorize = allPreviouslyAuthorized && prompt !== 'consent';
+
+  // interstitials are shown instead of the consent screen. If there is no consent screen, only show blocking ones
+  const interstitial = user
+    ? await getPendingInterstitial(user.id, { blockingOnly: canImmediateAuthorize || prompt === 'none' })
+    : undefined;
+
   let autoAuthorizeState: FormState | undefined;
-  if(allPreviouslyAuthorized && canImmediateAuthorize) {
+  if(canImmediateAuthorize && !interstitial) {
     autoAuthorizeState = await authorizeInternal(id, previousAccountIds, previousSharedAccountIds, previousAuthorization?.emailId ?? undefined);
   }
 
@@ -99,6 +108,26 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
   //   All requests with prompt=none should already have been aborted there.
   if(!allPreviouslyAuthorized && authRequest.type === AuthorizationRequestType.OAuth2 && authRequest.data.prompt === 'none') {
     await cancelAuthorization(authRequest.id);
+  }
+
+  const cancelAction = cancelAuthorization.bind(null, id);
+
+  const header = (
+    <div className={layoutStyles.header}>
+      <ApplicationImage fileId={client.application.imageId} size={64}/>
+      <span className={layoutStyles.title}>{client.application.name}</span>
+      <span className={layoutStyles.subTitle}>by {client.application.owner.name}</span>
+    </div>
+  );
+
+  if(interstitial) {
+    return (
+      <>
+        {header}
+        <Interstitial interstitial={interstitial} returnTo={selfUrl} actions={<Button type="submit" form="cancel-authorization" flex appearance="tertiary" className={styles.button}>Cancel</Button>}/>
+        <form id="cancel-authorization" action={cancelAction} hidden/>
+      </>
+    );
   }
 
   const db = await database();
@@ -134,15 +163,10 @@ export default async function AuthorizePage({ params }: PageProps<'/authorize/[i
 
   // bind parameters to authorize action
   const authorizeAction = authorize.bind(null, id);
-  const cancelAction = cancelAuthorization.bind(null, id);
 
   return (
     <>
-      <div className={layoutStyles.header}>
-        <ApplicationImage fileId={client.application.imageId} size={64}/>
-        <span className={layoutStyles.title}>{client.application.name}</span>
-        <span className={layoutStyles.subTitle}>by {client.application.owner.name}</span>
-      </div>
+      {header}
       {!session || !user ? (
         <>
           <p className={styles.intro}>To authorize this application, you need to log in first.</p>

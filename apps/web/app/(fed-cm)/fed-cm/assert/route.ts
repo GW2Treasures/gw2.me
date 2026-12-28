@@ -16,6 +16,7 @@ import { FedCMServerError, IdentityAssertionErrorResponse, IdentityAssertionResp
 import { assert } from '@/lib/oauth/assert';
 import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
 import { areScopes, isScope } from '@/lib/scope';
+import { getPendingInterstitial } from '@/lib/interstitials';
 
 // FedCM requests include cookies; the browser requires credentialed CORS (also for errors, so the RP receives the error code)
 const fedCmCors: CorsOptions = { credentials: true };
@@ -111,11 +112,14 @@ export async function POST(request: NextRequest): Promise<NextResponse<IdentityA
       ...pkce,
     };
 
-    // make sure all scopes were either previously authorized or disclosed
-    if(undisclosedNewScopes.size > 0) {
-      console.log('[fed-cm/assert] undisclosed scopes', undisclosedNewScopes);
+    // skippable interstitials are never a reason to open the popup
+    const interstitial = await getPendingInterstitial(user.id, { blockingOnly: true });
 
-      // the user needs to authorize the additional scopes, create an authorization request
+    // make sure all scopes were either previously authorized or disclosed and that no blocking interstitial is pending
+    if(undisclosedNewScopes.size > 0 || interstitial) {
+      console.log('[fed-cm/assert] user interaction required', { undisclosedNewScopes, interstitial: interstitial?.type });
+
+      // the user needs to authorize the additional scopes or resolve the interstitial, create an authorization request
       const authorizationRequest = await createAuthorizationRequest(AuthorizationRequestType.FedCM, authorizationRequestData);
 
       // get URL of the authorization request

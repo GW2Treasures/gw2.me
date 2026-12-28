@@ -14,6 +14,7 @@ import { notExpired } from '@/lib/db/helper';
 import { expiresAt } from '@/lib/date';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import { NextRequest } from 'next/server';
+import { getPendingInterstitial } from '@/lib/interstitials';
 
 export async function GET(httpRequest: NextRequest): Promise<never> {
   const searchParams = Object.fromEntries(httpRequest.nextUrl.searchParams.entries());
@@ -41,7 +42,12 @@ export async function GET(httpRequest: NextRequest): Promise<never> {
     const requestedScopes = new Set(request.scope.split(' '));
     const hasEveryScopeAuthorized = appGrant && requestedScopes.values().every((scope) => appGrant.scope.includes(scope));
 
-    if(hasEveryScopeAuthorized) {
+    // blocking interstitials have to be shown before the request can be authorized. Skippable interstitials never interrupt the redirect
+    const interstitial = hasEveryScopeAuthorized
+      ? await getPendingInterstitial(appGrant.userId, { blockingOnly: true })
+      : undefined;
+
+    if(hasEveryScopeAuthorized && !interstitial) {
       // authorize the request. If this fails for some reason, we just ignore it and continue to redirect the user to the auth screen
       await authorizeInternal(authorizationRequest.id, appGrant.accounts.map(({ id }) => id), appGrant.sharedAccounts.map(({ id }) => id), appGrant.emailId);
     } else if(request.prompt === 'none') {
@@ -51,7 +57,7 @@ export async function GET(httpRequest: NextRequest): Promise<never> {
       const errorUrl = await createRedirectUrl(request.redirect_uri, {
         state: request.state,
         error: OAuth2ErrorCode.access_denied,
-        error_description: 'user not previously authorized',
+        error_description: interstitial ? 'user interaction required' : 'user not previously authorized',
       });
 
       redirect(errorUrl.toString());

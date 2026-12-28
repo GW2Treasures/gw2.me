@@ -3,11 +3,15 @@ import { dbMock } from '@/lib/database.mock';
 import { Scope } from '@gw2me/client';
 import { AuthorizationRequestType } from '@gw2me/database';
 import { FEDCM_REDIRECT_URI_MARKER } from '@/lib/oauth/fed-cm';
+import { getPendingInterstitial } from '@/lib/interstitials';
+import { redirect } from 'next/navigation';
 import { authorizeInternal } from './actions';
 
 vi.mock('@/lib/session', () => ({
   getSession: vi.fn(() => Promise.resolve({ id: 'session-id', userId: 'user-id' })),
 }));
+
+vi.mock('@/lib/interstitials', () => ({ getPendingInterstitial: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
@@ -127,6 +131,18 @@ describe('authorizeInternal', () => {
     await authorizeInternal('request-id', [], [], undefined);
 
     expect(dbMock.authorization.create.mock.calls[0][0].data.redirectUri).toBe(redirectUri);
+  });
+
+  it('does not issue a code while a blocking interstitial is pending', async () => {
+    dbMock.authorizationRequest.findUnique.mockResolvedValue(authorizationRequest(Scope.Identify) as never);
+    vi.mocked(getPendingInterstitial).mockResolvedValueOnce({ type: 'ConfirmUsername', blocking: true } as never);
+
+    await authorizeInternal('request-id', [], [], undefined);
+
+    expect(getPendingInterstitial).toHaveBeenLastCalledWith('user-id', { blockingOnly: true });
+    expect(redirect).toHaveBeenLastCalledWith('/authorize/request-id');
+    expect(dbMock.applicationGrant.upsert).not.toHaveBeenCalled();
+    expect(dbMock.authorization.create).not.toHaveBeenCalled();
   });
 
   it('only loads requests that are not expired at the time of the call', async () => {
