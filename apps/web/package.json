@@ -31,7 +31,7 @@
     "hast-util-to-jsx-runtime": "2.3.7",
     "jose": "6.3.1",
     "next": "16.5.3",
-    "nodemailer": "11.4.0",
+    "nodemailer": "11.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remark-directive": "4.0.0",
