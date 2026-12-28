@@ -306,9 +306,23 @@ export const steps: GuideStep<ReactNode>[] = [
         prompt: 'Add the client ID to the app configuration. It is public and can be part of the source code.',
       }),
       part({
-        when: { library: ['gw2me'] },
+        when: { platform: ['server', 'native'], library: ['gw2me'] },
         content: <p>Install the <Link href="/dev/docs/libraries">client library</Link> <Code inline>@gw2me/client</Code> and create a client.</p>,
         prompt: 'Install the npm package `@gw2me/client`. Its TypeScript types document all parameters. If it is already installed, update it to the latest version.',
+      }),
+      part({
+        when: { platform: ['client'], library: ['gw2me'] },
+        content: (
+          <p>
+            Install the <Link href="/dev/docs/libraries">client library</Link> <Code inline>@gw2me/client</Code> and create a client.
+            If your app has no build step, you can <ExternalLink href="https://github.com/GW2Treasures/gw2.me/blob/main/packages/client/README.md#without-a-build-step">load it from a CDN</ExternalLink> instead.
+          </p>
+        ),
+        prompt: [
+          'If the browser code goes through a bundler, install the npm package `@gw2me/client`, or update it to the latest version. Its TypeScript types document all parameters.',
+          '',
+          'If there is no bundler, don\'t add one. Load the ES modules from jsDelivr with an import map, as described in the section "Without a build step" of https://raw.githubusercontent.com/GW2Treasures/gw2.me/main/packages/client/README.md. Use the exact latest version. Look up the integrity hashes, never make them up. If the browser blocks a file, look up its hash again instead of removing the hash. If the project avoids third-party scripts, copy all `.js` files from `dist` of the npm package into the project instead. All parameters are documented in the `.d.ts` files in `dist`. The examples in this guide are TypeScript, so remove the types in plain JavaScript. In classic scripts, load the modules with `import()` inside an async function.',
+        ].join('\n'),
       }),
       part({
         when: { platform: ['server'], library: ['gw2me'] },
@@ -358,6 +372,21 @@ export const steps: GuideStep<ReactNode>[] = [
           '',
           'gw2.me is an OAuth 2.0 provider and does not issue ID tokens. If the library expects OpenID Connect, configure it as a generic OAuth 2.0 provider.',
         ].join('\n'),
+      }),
+      part({
+        when: { platform: ['client'], goal: ['login'] },
+        content: <p>If your app has a Content Security Policy, it has to allow <Code inline>https://gw2.me</Code> in <Code inline>connect-src</Code> (or <Code inline>default-src</Code>).</p>,
+        prompt: 'If the app has a Content Security Policy, it has to allow `https://gw2.me` in `connect-src` (or `default-src`).',
+      }),
+      part({
+        when: { platform: ['client'], goal: usesApi },
+        content: <p>If your app has a Content Security Policy, it has to allow <Code inline>https://gw2.me</Code> and <Code inline>https://api.guildwars2.com</Code> in <Code inline>connect-src</Code> (or <Code inline>default-src</Code>).</p>,
+        prompt: 'If the app has a Content Security Policy, it has to allow `https://gw2.me` and `https://api.guildwars2.com` in `connect-src` (or `default-src`).',
+      }),
+      part({
+        when: { platform: ['client'], library: ['gw2me'] },
+        content: <p>If you load the client library from jsDelivr, the policy also has to allow <Code inline>{'https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/'}</Code> and the inline import map in <Code inline>script-src</Code>.</p>,
+        prompt: 'If you load `@gw2me/client` from jsDelivr, the policy also has to allow `https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/` and the inline import map in `script-src`.',
       }),
     ],
   },
@@ -897,7 +926,7 @@ export const steps: GuideStep<ReactNode>[] = [
             Scripts on your page can still use both, so avoid third-party scripts.
           </p>
         ),
-        prompt: 'Store the access token, its expiration and the refresh token together with the DPoP key pair in IndexedDB. The key is non-extractable, so stolen tokens can\'t be used elsewhere, but every script on the page can still use both. Point out third-party scripts to the developer.',
+        prompt: 'Store the access token, its expiration and the refresh token together with the DPoP key pair in IndexedDB. The key is non-extractable, so stolen tokens can\'t be used elsewhere, but every script on the page can still use both. Point out third-party scripts to the developer, except for `@gw2me/client` with a pinned version and integrity hashes.',
       }),
       part({
         when: { platform: ['native'] },

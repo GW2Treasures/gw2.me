@@ -91,7 +91,7 @@ export const questions: Question[] = [
     label: 'Which library do you want to use for the authorization?',
     promptLabel: 'Library for the authorization',
     options: [
-      { value: 'gw2me', label: '@gw2me/client (TypeScript)', description: 'The gw2.me client library, also works with JavaScript. Handles the authorization and API access.' },
+      { value: 'gw2me', label: '@gw2me/client (TypeScript)', description: 'The gw2.me client library, also works with JavaScript and without a build step. Handles the authorization and API access.' },
       { value: 'oauth', label: 'OAuth 2.0 library', description: 'Use a library that fits your language and tech stack. In TypeScript, you can combine it with @gw2me/client for API access.' },
     ],
   },

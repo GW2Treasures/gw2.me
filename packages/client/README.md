@@ -10,6 +10,39 @@ If you are adding gw2.me to your application for the first time, start with the 
 npm i @gw2me/client
 ```
 
+### Without a build step
+
+You can also load the library directly in the browser, for example from [jsDelivr](https://www.jsdelivr.com/package/npm/@gw2me/client) with an [import map](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script/type/importmap):
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "@gw2me/client": "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/index.js",
+    "@gw2me/client/pkce": "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/pkce.js",
+    "@gw2me/client/dpop": "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/dpop.js"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/index.js": "sha256-<hash>",
+    "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/pkce.js": "sha256-<hash>",
+    "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/dpop.js": "sha256-<hash>",
+    "https://cdn.jsdelivr.net/npm/@gw2me/client@<version>/dist/<other file>.js": "sha256-<hash>"
+  }
+}
+</script>
+
+<script type="module">
+  import { Gw2MeClient, Scope } from '@gw2me/client';
+  import { generatePKCEPair } from '@gw2me/client/pkce';
+
+  const gw2me = new Gw2MeClient({ client_id: '<client_id>' });
+</script>
+```
+
+Replace `<version>` with the exact [latest version](https://data.jsdelivr.com/v1/packages/npm/@gw2me/client/resolved). The hashes are available at `https://data.jsdelivr.com/v1/packages/npm/@gw2me/client@<version>?structure=flat`. Add all `.js` files in `dist` to `integrity`, because the modules also import other files.
+
+If you don't want to use a CDN, copy all `.js` files in `dist` of the npm package to your project and use their paths in the import map.
+
 ## API
 
 This section shows basic examples and concepts on how to use the different functions provided by this library. For all parameters, please check the typescript types.
@@ -22,7 +55,7 @@ All these functions are usually also provided by default OAuth2 libraries. If yo
 
 
 ```ts
-const client = new Gw2MeClient(client: { clientId: string, clientSecret?: string }, options?: Partial<{ url: string }>)
+const client = new Gw2MeClient(client: { client_id: string, client_secret?: string }, options?: Partial<{ url: string }>)
 ```
 
 #### `getAuthorizationUrl`
@@ -72,10 +105,13 @@ const { code } = client.parseAuthorizationResponseSearchParams(searchParams);
 
 #### `getAccessToken`
 
-`client.getAccessToken` exchanges an authorization token for an access token, which can be used to call the gw2.me API.
+`client.getAccessToken` exchanges an authorization code for an access token, which can be used to call the gw2.me API. The `redirect_uri` has to be the same as in the authorization request.
 
 ```ts
-const accessToken = await client.getAccessToken({ code });
+const accessToken = await client.getAccessToken({
+  code,
+  redirect_uri: 'https://example.com/auth/callback',
+});
 ```
 
 #### `refreshToken`
@@ -188,7 +224,11 @@ const authUrl = client.getAuthorizationUrl({
 // ...
 
 // later use the verifier when exchanging the code for the access token
-const accessToken = await client.getAccessToken({ code, code_verifier });
+const accessToken = await client.getAccessToken({
+  code,
+  code_verifier,
+  redirect_uri: 'https://example.com/auth/callback',
+});
 ```
 
 ### DPoP
@@ -215,6 +255,7 @@ const authUrl = client.getAuthorizationUrl({
 // later exchange code for access token
 const accessToken = await client.getAccessToken({
   code,
+  redirect_uri: 'https://example.com/auth/callback',
   dpop: (params) => createDPoPJwt(params, dpop),
 });
 ```
