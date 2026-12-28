@@ -1,5 +1,7 @@
 import { FormatDate } from '@/components/Format/FormatDate';
+import { ApplicationImage } from '@/components/Application/ApplicationImage';
 import { Code } from '@/components/Layout/Code';
+import { Detail, DetailList } from '@/components/Layout/DetailList';
 import { PageLayout } from '@/components/Layout/PageLayout';
 import { PageTitle } from '@/components/Layout/PageTitle';
 import { ColumnSelection } from '@/components/Table/ColumnSelection';
@@ -26,7 +28,7 @@ const getClient = cache(async function getClient(id: string) {
       _count: { select: { authorizations: true }},
       authorizations: {
         include: {
-          user: true,
+          user: { select: { id: true, name: true }},
         },
         orderBy: { createdAt: 'desc' },
         take: 250
@@ -35,7 +37,7 @@ const getClient = cache(async function getClient(id: string) {
   });
 });
 
-export default async function AdminUserDetailPage({ params }: PageProps<'/admin/clients/[id]'>) {
+export default async function AdminClientDetailPage({ params }: PageProps<'/admin/clients/[id]'>) {
   await ensureUserIsAdmin();
   const { id } = await params;
   const client = await getClient(id);
@@ -50,9 +52,18 @@ export default async function AdminUserDetailPage({ params }: PageProps<'/admin/
 
   return (
     <PageLayout>
-      <PageTitle>{client.application.name} / {client.id}</PageTitle>
+      <PageTitle>
+        <FlexRow>
+          <ApplicationImage fileId={client.application.imageId} size={48}/>
+          <span><Link href={`/admin/apps/${client.applicationId}`}>{client.application.name}</Link> / {client.name}</span>
+        </FlexRow>
+      </PageTitle>
 
-      {client.type}
+      <DetailList>
+        <Detail label="Type">{client.type}</Detail>
+        <Detail label="Created"><FormatDate date={client.createdAt}/></Detail>
+        <Detail label="Client Id"><Code inline borderless>{client.id}</Code></Detail>
+      </DetailList>
 
       <Headline id="callbackUrls">Callback URLs</Headline>
       <List>
@@ -80,6 +91,6 @@ export async function generateMetadata({ params }: PageProps<'/admin/clients/[id
   const client = await getClient(id);
 
   return {
-    title: `Application ${client?.application.name} / ${client?.id}`
+    title: `Client ${client?.application.name} / ${client?.name}`
   };
 }

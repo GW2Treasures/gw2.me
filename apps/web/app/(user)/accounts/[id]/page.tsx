@@ -9,7 +9,7 @@ import { deleteApiKey, manageSharedUser, updateDisplayName } from './actions';
 import { Form } from '@gw2treasures/ui/components/Form/Form';
 import { Table } from '@gw2treasures/ui/components/Table/Table';
 import { Button, LinkButton } from '@gw2treasures/ui/components/Form/Button';
-import { Code } from '@/components/Layout/Code';
+import { ApiKey } from '@/components/Layout/ApiKey';
 import { Icon } from '@gw2treasures/ui';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { CopyButton } from '@gw2treasures/ui/components/Form/Buttons/CopyButton';
@@ -126,7 +126,7 @@ export default async function AccountPage({ params }: PageProps<'/accounts/[id]'
                 <td><FlexRow><Icon icon="key"/>{token.name}</FlexRow></td>
                 <td>
                   <FlexRow>
-                    <Code inline borderless><span style={{ maxWidth: '36ch', display: 'inline-block', wordBreak: 'break-all' }}>{token.token.slice(0, 36)}<wbr/>{token.token.slice(36)}</span></Code>
+                    <ApiKey apiKey={token.token}/>
                     <Tip tip="Copy API Key">
                       <CopyButton iconOnly icon="copy" copy={token.token} appearance="tertiary"/>
                     </Tip>

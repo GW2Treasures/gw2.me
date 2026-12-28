@@ -8,8 +8,8 @@ import { Headline } from '@gw2treasures/ui/components/Headline/Headline';
 import { FlexRow } from '@gw2treasures/ui/components/Layout/FlexRow';
 import { createDataTable } from '@gw2treasures/ui/components/Table/DataTable';
 import { ensureUserIsAdmin } from '../admin';
+import { ApplicationLink } from '../components';
 import { isExpired } from '@/lib/date';
-import { ApplicationImage } from '@/components/Application/ApplicationImage';
 import { AuthorizationRequestData } from '@/app/(authorize)/authorize/types';
 import Link from 'next/link';
 import { Icon } from '@gw2treasures/ui';
@@ -20,7 +20,7 @@ async function getAuthorizationRequests() {
   const db = await database();
   return db.authorizationRequest.findMany({
     include: {
-      client: { select: { application: { select: { imageId: true, name: true }}}},
+      client: { select: { application: { select: { id: true, imageId: true, name: true }}}},
       user: { select: { id: true, name: true }},
     },
     orderBy: { createdAt: 'desc' },
@@ -41,7 +41,7 @@ export default async function AdminAuthorizationRequestsPage() {
         <AuthorizationRequests.Column id="id" title="Id" hidden>{({ id }) => <Code inline borderless>{id}</Code>}</AuthorizationRequests.Column>
         <AuthorizationRequests.Column id="type" title="Type" sortBy="type">{({ type }) => type === 'OAuth2_PAR' ? 'OAuth2 (PAR)' : type}</AuthorizationRequests.Column>
         <AuthorizationRequests.Column id="state" title="Status" sortBy="state">{({ state, expiresAt }) => <State state={state === AuthorizationRequestState.Pending && isExpired(expiresAt) ? 'Expired' : state}/>}</AuthorizationRequests.Column>
-        <AuthorizationRequests.Column id="app" title="Application" sortBy="clientId">{({ client }) => <FlexRow><ApplicationImage fileId={client.application.imageId}/> {client.application.name}</FlexRow>}</AuthorizationRequests.Column>
+        <AuthorizationRequests.Column id="app" title="Application" sortBy="clientId">{({ client }) => <ApplicationLink application={client.application}/>}</AuthorizationRequests.Column>
         <AuthorizationRequests.Column id="features" title="Features">{({ type, data }) => <Features type={type} data={(data as unknown as AuthorizationRequestData)}/>}</AuthorizationRequests.Column>
         <AuthorizationRequests.Column id="user" title="User" sortBy={({ user }) => user?.name}>{({ user }) => user && (<Link href={`/admin/users/${user.id}`}><FlexRow><Icon icon="user"/>{user.name}</FlexRow></Link>)}</AuthorizationRequests.Column>
         <AuthorizationRequests.Column id="createdAt" title="Created" sortBy="createdAt">{({ createdAt }) => <FormatDate date={createdAt} relative/>}</AuthorizationRequests.Column>
