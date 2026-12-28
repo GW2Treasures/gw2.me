@@ -32,7 +32,7 @@ It is only possible to initialize FedCM authentication from an origin which matc
 To request authentication via FedCM with the gw2.me JavaScript library, call `gw2me.fedCM.request()`.
 This will return a `Promise<Credential | null>` that resolves to a `Credential` when the authentication is successful,
 or `null` in case the authorization fails. The `Credential` contains a string property `token`,
-which is an OAuth2 authorization code. This authorization code can be exchanged for an access token as described in [Access Token](/dev/docs/access-tokens#access-token).
+which is an OAuth2 authorization code. This authorization code can be exchanged for an access token as described in [Access Token](/dev/docs/access-tokens#access-token). `fed-cm` can be used as `redirect_uri`.
 
 ## Params {#params}
 
