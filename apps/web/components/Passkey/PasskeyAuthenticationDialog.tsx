@@ -12,8 +12,7 @@ import { ButtonLink } from '../ButtonLink/ButtonLink';
 import { useShowNotice } from '../NoticeContext/NoticeContext';
 import { getAuthenticationOptions, getRegistrationOptions, submitAuthentication, submitRegistration } from './actions';
 import { handleAuthenticationResult } from './utils.client';
-
-const invalidUsernameRegex = /[^a-z0-9._-]/i;
+import { invalidUsernameMessage, isValidUsername } from '@/lib/username-rules';
 
 export interface PasskeyAuthenticationDialogProps {
   options: LoginOptions,
@@ -102,7 +101,11 @@ export const PasskeyAuthenticationDialog: FC<PasskeyAuthenticationDialogProps> =
     try {
       const authenticationOnRegistration = await getRegistrationOptions({ type: 'new', username });
       const registration = await startRegistration({ optionsJSON: authenticationOnRegistration.options });
-      await submitRegistration({ type: 'new', username, returnTo }, authenticationOnRegistration.challenge, registration);
+      const { error } = await submitRegistration({ type: 'new', username, returnTo }, authenticationOnRegistration.challenge, registration);
+
+      // successful registrations redirect, so this is only reached if there was an error
+      initializeConditionalUi();
+      notice.show({ type: 'error', children: error });
     } catch(e) {
       rethrow(e);
       console.error(e);
@@ -138,7 +141,7 @@ export const PasskeyAuthenticationDialog: FC<PasskeyAuthenticationDialogProps> =
     notice.show(null);
   }, [authenticationTimeout, isRegistration, notice]);
 
-  const isInvalidUsername = invalidUsernameRegex.test(username);
+  const isInvalidUsername = !isValidUsername(username);
 
   if(authenticationTimeout) {
     return (
@@ -161,11 +164,11 @@ export const PasskeyAuthenticationDialog: FC<PasskeyAuthenticationDialogProps> =
           <Label label="Username">
             <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
               <TextInput value={username} onChange={setUsername} readOnly={pending} autoComplete="username webauthn"/>
-              {isInvalidUsername && <div style={{ marginTop: 8, color: 'var(--color-error)' }}>Invalid username</div>}
+              {isInvalidUsername && username.length > 1 && <div style={{ marginTop: 8, color: 'var(--color-error)', maxWidth: 500 }}>{invalidUsernameMessage}</div>}
             </div>
           </Label>
           <DialogActions description={<>Already have an account? <ButtonLink onClick={() => setIsRegistration(false)}>Sign In</ButtonLink></>}>
-            <Button onClick={handleRegister} disabled={pending || username.length < 2 || isInvalidUsername} icon={pending ? 'loading' : 'passkey'}>Register</Button>
+            <Button onClick={handleRegister} disabled={pending || isInvalidUsername} icon={pending ? 'loading' : 'passkey'}>Register</Button>
           </DialogActions>
         </>
       ) : (

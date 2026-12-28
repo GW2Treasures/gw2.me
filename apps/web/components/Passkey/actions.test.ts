@@ -2,7 +2,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RegistrationResponseJSON } from '@simplewebauthn/server';
 import { dbMock } from '@/lib/database.mock';
 import { getActiveSession } from '@/lib/session';
-import { submitRegistration } from './actions';
+import { createSession } from '@/lib/session-create';
+import { usernameTakenMessage } from '@/lib/username-rules';
+import { Prisma } from '@gw2me/database';
+import { redirect } from 'next/navigation';
+import { getRegistrationOptions, submitRegistration } from './actions';
 import { createChallengeJwt } from './challenge';
 
 vi.mock('next/server', async (importOriginal) => ({
@@ -10,7 +14,7 @@ vi.mock('next/server', async (importOriginal) => ({
 }));
 
 vi.mock('next/headers', () => ({
-  cookies: vi.fn(),
+  cookies: vi.fn(() => Promise.resolve({ set: vi.fn(), delete: vi.fn() })),
   headers: () => Promise.resolve(new Headers()),
 }));
 
@@ -25,7 +29,10 @@ vi.mock('@/lib/session', () => ({
   getUser: vi.fn(),
 }));
 
+vi.mock('@/lib/session-create', () => ({ createSession: vi.fn() }));
+
 vi.mock('@simplewebauthn/server', () => ({
+  generateRegistrationOptions: vi.fn(() => Promise.resolve({ challenge: 'challenge', timeout: 60000, user: { id: 'webauthn-id' }})),
   verifyRegistrationResponse: vi.fn(() => Promise.resolve({
     verified: true,
     registrationInfo: {
@@ -66,5 +73,74 @@ describe('submitRegistration (add)', () => {
 
     await expect(addPasskey()).rejects.toThrow('Not logged in');
     expect(dbMock.userProvider.create).not.toHaveBeenCalled();
+  });
+});
+
+const invalidUsernames = [
+  ['too short', 'a'],
+  ['too long', 'a'.repeat(33)],
+  ['invalid characters', 'user name'],
+];
+
+describe('getRegistrationOptions (new)', () => {
+  beforeAll(() => {
+    vi.stubEnv('JWT_SECRET', 'test-secret');
+    vi.stubEnv('BASE_URL', 'https://gw2.me');
+  });
+
+  it('returns options for valid usernames', async () => {
+    await expect(getRegistrationOptions({ type: 'new', username: 'user' })).resolves.toHaveProperty('challenge');
+  });
+
+  it.each(invalidUsernames)('rejects invalid usernames (%s)', async (_, username) => {
+    await expect(getRegistrationOptions({ type: 'new', username })).rejects.toThrow('Invalid username');
+  });
+});
+
+describe('submitRegistration (new)', () => {
+  beforeAll(() => {
+    vi.stubEnv('JWT_SECRET', 'test-secret');
+    vi.stubEnv('BASE_URL', 'https://gw2.me');
+  });
+
+  beforeEach(() => {
+    vi.mocked(createSession).mockClear();
+    vi.mocked(redirect).mockClear();
+  });
+
+  const register = async (username: string) => submitRegistration(
+    { type: 'new', username },
+    await createChallengeJwt({ challenge: 'challenge', timeout: 60000, user: { id: 'webauthn-id' }} as never),
+    registration
+  );
+
+  it('creates the user and logs in', async () => {
+    dbMock.user.create.mockResolvedValue({ id: 'new-user-id' } as never);
+
+    await register('user');
+
+    expect(dbMock.user.create).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'user', webAuthnUserId: 'webauthn-id' }}));
+    expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ userId: 'new-user-id' }));
+    expect(redirect).toHaveBeenCalledWith('/profile');
+  });
+
+  it.each(invalidUsernames)('rejects invalid usernames (%s)', async (_, username) => {
+    await expect(register(username)).rejects.toThrow('Invalid username');
+    expect(dbMock.user.create).not.toHaveBeenCalled();
+  });
+
+  it('returns an error if the username is already taken', async () => {
+    dbMock.user.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: '' }));
+
+    await expect(register('user')).resolves.toEqual({ error: usernameTakenMessage });
+    expect(dbMock.userProvider.create).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it('does not report other errors as taken username', async () => {
+    dbMock.user.create.mockResolvedValue({ id: 'new-user-id' } as never);
+    dbMock.userProvider.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: '' }));
+
+    await expect(register('user')).rejects.toThrow('Unique constraint failed');
   });
 });

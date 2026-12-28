@@ -18,7 +18,7 @@ import { database } from '@/lib/database';
 import { userAgent } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { getPreviousUser } from '@/app/login/form';
-import { Passkey, UserProviderType } from '@gw2me/database';
+import { Passkey, Prisma, UserProviderType } from '@gw2me/database';
 import { revalidatePath } from 'next/cache';
 import { deleteLoginErrorCookie, userCookie } from '@/lib/cookie';
 import { createSession } from '@/lib/session-create';
@@ -26,12 +26,18 @@ import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
 import { getRelyingParty } from './utils.server';
 import { getSafeReturnTo } from '@/lib/return-to';
+import { isValidUsername, usernameTakenMessage } from '@/lib/username-rules';
 
 export type RegistrationParams =
   | { type: 'add' }
   | { type: 'new', username: string };
 
 export async function getRegistrationOptions(params: RegistrationParams): Promise<{ options: PublicKeyCredentialCreationOptionsJSON, challenge: string }> {
+  // reject invalid usernames before the browser creates a passkey
+  if(params.type === 'new' && !isValidUsername(params.username)) {
+    throw new Error('Invalid username');
+  }
+
   const user = params.type === 'add'
     ? await getCurrentUserForRegistration()
     : { name: params.username, webAuthnUserId: await generateUserID() };
@@ -87,7 +93,8 @@ export async function getAuthenticationOptions({ ignoreRememberedUser }: Authent
   return { options, challenge: await createChallengeJwt(options) };
 }
 
-export async function submitRegistration(params: RegistrationParams & { returnTo?: string }, challengeJwt: string, registration: RegistrationResponseJSON) {
+/** Redirects if the registration was successful, only returns if there is an error to show to the user. */
+export async function submitRegistration(params: RegistrationParams & { returnTo?: string }, challengeJwt: string, registration: RegistrationResponseJSON): Promise<{ error: string }> {
   const { origin, rpID } = await getRelyingParty();
   const { challenge, webAuthnUserId } = await verifyChallengeJwt(challengeJwt);
 
@@ -132,11 +139,8 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
     }
 
     existingUserId = currentSession.userId;
-  } else {
-    const invalidUsernameRegex = /[^a-z0-9._-]/i;
-    if(invalidUsernameRegex.test(params.username)) {
-      throw new Error('Invalid username');
-    }
+  } else if(!isValidUsername(params.username)) {
+    throw new Error('Invalid username');
   }
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
@@ -144,7 +148,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   // create the user (if new) and the passkey in one transaction, so a failed registration doesn't leave a user without login behind
   const userId = await db.$transaction(async (tx) => {
     const userId = params.type === 'new'
-      ? (await tx.user.create({ data: { name: params.username, webAuthnUserId }, select: { id: true }})).id
+      ? await createUser(tx, params.username, webAuthnUserId)
       : existingUserId!;
 
     await tx.userProvider.create({
@@ -170,7 +174,17 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
     });
 
     return userId;
+  }).catch((e: unknown) => {
+    if(e instanceof UsernameTakenError) {
+      return undefined;
+    }
+
+    throw e;
   });
+
+  if(!userId) {
+    return { error: usernameTakenMessage };
+  }
 
   // if this is a new user, login with the new passkey
   if(params.type === 'new') {
@@ -190,6 +204,22 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   // redirect
   // only allow same-origin paths for `returnTo` (prevents open redirects)
   redirect(getSafeReturnTo(params.returnTo) ?? (params.type === 'add' ? '/providers' : '/profile'));
+}
+
+class UsernameTakenError extends Error {}
+
+async function createUser(tx: Prisma.TransactionClient, name: string, webAuthnUserId: string): Promise<string> {
+  try {
+    const user = await tx.user.create({ data: { name, webAuthnUserId }, select: { id: true }});
+    return user.id;
+  } catch(e) {
+    // P2002: the name is used by another user
+    if(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      throw new UsernameTakenError();
+    }
+
+    throw e;
+  }
 }
 
 export type SubmitAuthenticationResult =
