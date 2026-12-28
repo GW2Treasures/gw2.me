@@ -6,6 +6,7 @@ import { getAuthenticationOptions, submitAuthentication } from '../Passkey/actio
 import { handleSuccessfulAuthentication } from '../Passkey/utils.client';
 import { useRouter } from 'next/navigation';
 import { startAuthentication } from '@simplewebauthn/browser';
+import { getContinueUrl } from '@/lib/interstitials/continue-url';
 
 export const LoginButton: FC = () => {
   const [loading, setLoading] = useState(false);
@@ -54,7 +55,7 @@ export const LoginButton: FC = () => {
       }
 
       await handleSuccessfulAuthentication(result);
-      router.push('/profile');
+      router.push(getContinueUrl());
     } catch {
       router.push('/login');
     } finally {

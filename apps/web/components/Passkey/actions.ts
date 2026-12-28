@@ -26,6 +26,7 @@ import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
 import { getRelyingParty } from './utils.server';
 import { getSafeReturnTo } from '@/lib/return-to';
+import { getContinueUrl } from '@/lib/interstitials/continue-url';
 import { invalidUsernameMessage, isValidUsername, usernameTakenMessage } from '@/lib/username-rules';
 
 export type RegistrationParams =
@@ -218,7 +219,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
   revalidatePath('/providers');
   // redirect
   // only allow same-origin paths for `returnTo` (prevents open redirects)
-  redirect(getSafeReturnTo(params.returnTo) ?? (params.type === 'add' ? '/providers' : '/profile'));
+  redirect(params.type === 'add' ? getSafeReturnTo(params.returnTo) ?? '/providers' : getContinueUrl(params.returnTo));
 }
 
 class UsernameTakenError extends Error {}

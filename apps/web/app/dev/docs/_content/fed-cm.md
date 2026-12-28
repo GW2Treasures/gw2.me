@@ -22,6 +22,7 @@ Instead the user will be shown a browser dialog where they can grant permission 
 
 It is possible to request specific [scopes](/dev/docs/scopes) when using FedCM in browsers supporting FedCM params (Chrome 132+).
 If the user has not granted these scopes before, the user will be shown an authorization dialog using the FedCM Continuation API.
+This dialog can also be shown if all scopes are already granted, for example if the user has to confirm their username first.
 If the browser does not support FedCM params, the scopes will default to `identify email` in addition to all previously granted scopes.
 
 [PKCE](/dev/docs/access-tokens#pkce) is required when using FedCM.

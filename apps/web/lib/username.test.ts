@@ -24,6 +24,7 @@ describe('updateUsername', () => {
     await updateUsername('new');
 
     expect(dbMock.user.update).toHaveBeenCalledWith({ where: { id: 'user-id' }, data: { name: 'new' }});
+    expect(dbMock.userInterstitial.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-id', type: 'ConfirmUsername' }});
     expect(createSessionJwt).toHaveBeenCalledWith({ ...session, userName: 'new' });
     expect(setCookie).toHaveBeenCalledOnce();
   });

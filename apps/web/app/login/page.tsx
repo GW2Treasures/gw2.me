@@ -7,6 +7,7 @@ import { LoginForm } from './form';
 import { SetLoggedOutStatus } from './SetLoggedOutStatus';
 import { cookies } from 'next/headers';
 import { getSafeReturnTo } from '@/lib/return-to';
+import { getContinueUrl } from '@/lib/interstitials/continue-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const session = await getSession();
 
   if(session) {
-    redirect(returnTo ?? '/profile');
+    redirect(getContinueUrl(returnTo));
   }
 
   const cookieStore = await cookies();

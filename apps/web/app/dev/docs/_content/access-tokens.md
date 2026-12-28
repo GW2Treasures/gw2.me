@@ -37,7 +37,7 @@ An example request could look like this (URL formatted for better readability)
 https://gw2.me/oauth2/authorize?client_id=1554a6a3-8b8e-4ba7-9c5f-80576d081e10&response_type=code&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&scope=identify+email+gw2%3Aaccount&state=SaOfpb7Ny9mbV6EPCUDcnQ&code_challenge=oFtTjTxdlTh9Tdwe8Rpbly8Qy8AL5rfKc9aueH_PmZM&code_challenge_method=S256
 ```
 
-If the user is not logged in to gw2.me yet, they get asked to login first. The user is then presented with a authorization page that shows your applications name, icon and all required scopes. If you requested any scopes for the Guild Wars 2 API, the user has to select at least one Guild Wars 2 account. The user can also add additional accounts on this screen.
+If the user is not logged in to gw2.me yet, they get asked to login first. The user is then presented with a authorization page that shows your applications name, icon and all required scopes. If you requested any scopes for the Guild Wars 2 API, the user has to select at least one Guild Wars 2 account. The user can also add additional accounts on this screen. In some cases, gw2.me asks the user to do something else first, for example to confirm their username.
 
 After the user authorized your application, the user is redirected to the specified `redirect_uri`.
 

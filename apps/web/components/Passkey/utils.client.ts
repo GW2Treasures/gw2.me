@@ -3,7 +3,7 @@ import 'client-only';
 import { redirect } from 'next/navigation';
 import { NoticeContext } from '../NoticeContext/NoticeContext';
 import { SubmitAuthenticationResult } from './actions';
-import { getSafeReturnTo } from '@/lib/return-to';
+import { getContinueUrl } from '@/lib/interstitials/continue-url';
 
 type SuccessfulAuthenticationResult = Extract<SubmitAuthenticationResult, { success: true }>;
 
@@ -27,7 +27,7 @@ export async function handleAuthenticationResult(result: SubmitAuthenticationRes
 
   await handleSuccessfulAuthentication(result);
 
-  redirect(getSafeReturnTo(returnTo) ?? '/profile');
+  redirect(getContinueUrl(returnTo));
 }
 
 /** Notifies the browser about a successful authentication, without navigating. */
