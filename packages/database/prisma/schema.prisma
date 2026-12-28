@@ -34,6 +34,33 @@ model User {
 
   accounts       Account[]       @relation("userAccount")
   sharedAccounts SharedAccount[] @relation("sharedAccounts")
+
+  interstitials UserInterstitial[]
+}
+
+enum InterstitialType {
+  ConfirmUsername
+}
+
+/// A pending interstitial, deleted once it is resolved
+model UserInterstitial {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type     InterstitialType
+  blocking Boolean
+
+  /// Not shown before this date: for example because the user chose "Not now". Ignored if blocking.
+  hiddenUntil DateTime?
+
+  /// ConfirmUsername: The username the user would have gotten on signup, if it wasn't already taken
+  requestedUsername String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 enum UserRole {
