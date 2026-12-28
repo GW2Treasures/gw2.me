@@ -108,6 +108,16 @@ describe('steps', () => {
     expect(prompt).not.toContain('GW2ME_CLIENT_SECRET');
   });
 
+  it.each(allAnswers)('only explains browser setup for client apps for %s', (_, answers) => {
+    const prompt = createPrompt(steps, answers);
+    const isClient = answers.platform === 'client';
+
+    expect(prompt.includes('Without a build step')).toBe(isClient && answers.library === 'gw2me');
+    expect(prompt.includes('cdn.jsdelivr.net')).toBe(isClient && answers.library === 'gw2me');
+    expect(prompt.includes('Content Security Policy')).toBe(isClient);
+    expect(prompt.includes('`https://gw2.me` and `https://api.guildwars2.com`')).toBe(isClient && answers.goal !== 'login');
+  });
+
   it('only requests identify if the user id is required', () => {
     const getAuthorize = (answers: Answers) => getSteps(steps, answers).find(({ id }) => id === 'authorize')!.parts.at(-1)!.prompt;
     const server: Answers = { platform: 'server', goal: 'api', library: 'gw2me' };
