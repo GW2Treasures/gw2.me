@@ -3,7 +3,7 @@ import type { RegistrationResponseJSON } from '@simplewebauthn/server';
 import { dbMock } from '@/lib/database.mock';
 import { getActiveSession } from '@/lib/session';
 import { createSession } from '@/lib/session-create';
-import { usernameTakenMessage } from '@/lib/username-rules';
+import { invalidUsernameMessage, usernameTakenMessage } from '@/lib/username-rules';
 import { Prisma } from '@gw2me/database';
 import { redirect } from 'next/navigation';
 import { getRegistrationOptions, submitRegistration } from './actions';
@@ -93,7 +93,13 @@ describe('getRegistrationOptions (new)', () => {
   });
 
   it.each(invalidUsernames)('rejects invalid usernames (%s)', async (_, username) => {
-    await expect(getRegistrationOptions({ type: 'new', username })).rejects.toThrow('Invalid username');
+    await expect(getRegistrationOptions({ type: 'new', username })).resolves.toEqual({ error: invalidUsernameMessage });
+  });
+
+  it('returns an error if the username is already taken', async () => {
+    dbMock.user.findUnique.mockResolvedValue({ id: 'other-user-id' } as never);
+
+    await expect(getRegistrationOptions({ type: 'new', username: 'user' })).resolves.toEqual({ error: usernameTakenMessage });
   });
 });
 
@@ -125,7 +131,7 @@ describe('submitRegistration (new)', () => {
   });
 
   it.each(invalidUsernames)('rejects invalid usernames (%s)', async (_, username) => {
-    await expect(register(username)).rejects.toThrow('Invalid username');
+    await expect(register(username)).resolves.toEqual({ error: invalidUsernameMessage });
     expect(dbMock.user.create).not.toHaveBeenCalled();
   });
 

@@ -26,16 +26,31 @@ import { redirect } from 'next/navigation';
 import aaguids from 'aaguids';
 import { getRelyingParty } from './utils.server';
 import { getSafeReturnTo } from '@/lib/return-to';
-import { isValidUsername, usernameTakenMessage } from '@/lib/username-rules';
+import { invalidUsernameMessage, isValidUsername, usernameTakenMessage } from '@/lib/username-rules';
 
 export type RegistrationParams =
   | { type: 'add' }
   | { type: 'new', username: string };
 
-export async function getRegistrationOptions(params: RegistrationParams): Promise<{ options: PublicKeyCredentialCreationOptionsJSON, challenge: string }> {
-  // reject invalid usernames before the browser creates a passkey
-  if(params.type === 'new' && !isValidUsername(params.username)) {
-    throw new Error('Invalid username');
+export type RegistrationOptions = { options: PublicKeyCredentialCreationOptionsJSON, challenge: string };
+
+export async function getRegistrationOptions(params: RegistrationParams): Promise<RegistrationOptions | { error: string }> {
+  // check the username before the browser creates a passkey, otherwise the user is left with a passkey that doesn't work
+  if(params.type === 'new') {
+    if(!isValidUsername(params.username)) {
+      return { error: invalidUsernameMessage };
+    }
+
+    // the username can still be taken until the registration is submitted, so `submitRegistration` handles this too
+    const db = await database();
+    const existingUser = await db.user.findUnique({
+      where: { name: params.username },
+      select: { id: true }
+    });
+
+    if(existingUser) {
+      return { error: usernameTakenMessage };
+    }
   }
 
   const user = params.type === 'add'
@@ -140,7 +155,7 @@ export async function submitRegistration(params: RegistrationParams & { returnTo
 
     existingUserId = currentSession.userId;
   } else if(!isValidUsername(params.username)) {
-    throw new Error('Invalid username');
+    return { error: invalidUsernameMessage };
   }
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;

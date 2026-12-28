@@ -100,6 +100,14 @@ export const PasskeyAuthenticationDialog: FC<PasskeyAuthenticationDialogProps> =
 
     try {
       const authenticationOnRegistration = await getRegistrationOptions({ type: 'new', username });
+
+      if('error' in authenticationOnRegistration) {
+        // restart conditional ui
+        initializeConditionalUi();
+        notice.show({ type: 'error', children: authenticationOnRegistration.error });
+        return;
+      }
+
       const registration = await startRegistration({ optionsJSON: authenticationOnRegistration.options });
       const { error } = await submitRegistration({ type: 'new', username, returnTo }, authenticationOnRegistration.challenge, registration);
 
