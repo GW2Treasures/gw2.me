@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OAuth2Error } from './error';
-import { assertReverseDomainNameScheme, assertValidRedirectUri, isRegisteredRedirectUri } from './redirect-uri';
+import { assertValidRedirectUri, isRegisteredRedirectUri } from './redirect-uri';
 
 describe('assertValidRedirectUri', () => {
   it.each([
@@ -12,7 +12,6 @@ describe('assertValidRedirectUri', () => {
     'http://app.localhost:4001/callback',
     'com.example.app:/callback',
     'com.example.app://callback',
-    'myapp://callback',
   ])('accepts %s', (uri) => {
     expect(() => assertValidRedirectUri(uri)).not.toThrow();
   });
@@ -40,22 +39,9 @@ describe('assertValidRedirectUri', () => {
     'vbscript:msgbox(1)',
     'data:text/html,foo',
     'file:///etc/passwd',
+    'myapp://callback',
   ])('rejects %j', (uri) => {
     expect(() => assertValidRedirectUri(uri)).toThrow(OAuth2Error);
-  });
-});
-
-describe('assertReverseDomainNameScheme', () => {
-  it.each([
-    'https://example.com/callback',
-    'http://localhost:4001/callback',
-    'com.example.app:/callback',
-  ])('accepts %s', (uri) => {
-    expect(() => assertReverseDomainNameScheme(new URL(uri))).not.toThrow();
-  });
-
-  it('rejects myapp://callback', () => {
-    expect(() => assertReverseDomainNameScheme(new URL('myapp://callback'))).toThrow(OAuth2Error);
   });
 });
 
