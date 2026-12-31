@@ -68,7 +68,7 @@ jobs:
         comment-author: 'github-actions[bot]'
         body-includes: '<!-- gw2.me-integration -->'
     - name: Comment start
-      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
+      uses: peter-evans/create-or-update-comment@e9ce7558a3004160b6faead2e02f5b034f67f4ce # v5.0.2
       id: comment
       with:
         comment-id: ${{ steps.find-comment.outputs.comment-id }}
@@ -106,7 +106,7 @@ jobs:
         } > "$RUNNER_TEMP/integration-comment.md"
         cat "$RUNNER_TEMP/integration-comment.md" >> "$GITHUB_STEP_SUMMARY"
     - name: Comment results
-      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
+      uses: peter-evans/create-or-update-comment@e9ce7558a3004160b6faead2e02f5b034f67f4ce # v5.0.2
       with:
         comment-id: ${{ steps.comment.outputs.comment-id }}
         edit-mode: replace
@@ -114,7 +114,7 @@ jobs:
     # don't leave the comment at "waiting" if this job fails or times out while waiting
     - name: Comment error
       if: (failure() || cancelled()) && steps.comment.outputs.comment-id
-      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
+      uses: peter-evans/create-or-update-comment@e9ce7558a3004160b6faead2e02f5b034f67f4ce # v5.0.2
       with:
         comment-id: ${{ steps.comment.outputs.comment-id }}
         edit-mode: replace
