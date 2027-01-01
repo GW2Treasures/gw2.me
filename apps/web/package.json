@@ -22,7 +22,7 @@
     "@mdx-js/loader": "3.2.0",
     "@next/mdx": "16.5.3",
     "@prisma/client": "7.10.1",
-    "@react-email/render": "2.3.2",
+    "@react-email/render": "2.3.3",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.1",
     "@wooorm/starry-night": "3.12.0",
