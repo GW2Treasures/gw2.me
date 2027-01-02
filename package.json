@@ -13,7 +13,7 @@
     "publish-package": "turbo run publish-package"
   },
   "devDependencies": {
-    "eslint-formatter-gha": "2.0.1",
+    "eslint-formatter-gha": "2.0.2",
     "turbo": "2.11.19",
     "typescript": "7.1.2"
   },
