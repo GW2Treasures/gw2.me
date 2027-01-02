@@ -301,8 +301,8 @@ importers:
         specifier: 4.0.0
         version: 4.0.0(webpack@5.114.5)
       ts-loader:
-        specifier: 10.0.1
-        version: 10.0.1(typescript@7.1.2)(webpack@5.114.5)
+        specifier: 10.0.2
+        version: 10.0.2(typescript@7.1.2)(webpack@5.114.5)
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -4670,8 +4670,8 @@ packages:
       typescript:
         optional: true
 
-  ts-loader@10.0.1:
-    resolution: {integrity: sha512-AnHEDOAE/bSUDAzfgSC9N430J27Zp0EQy2mn/3TPhzWKhmMn+RJrkvzJMLKTi0MtPFEU8QavvBxsdX+WPh4eHQ==}
+  ts-loader@10.0.2:
+    resolution: {integrity: sha512-NvmmvleA80rcPS7a+T3a+Yn7yEPk3/V+9J35D/+kVMH9Hf67Ag4AwhlurZ0bMFZPisS1LmWkjMVJmHjop5rWyg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       loader-utils: '*'
@@ -9712,7 +9712,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
 
-  ts-loader@10.0.1(typescript@7.1.2)(webpack@5.114.5):
+  ts-loader@10.0.2(typescript@7.1.2)(webpack@5.114.5):
     dependencies:
       picocolors: 1.1.1
       picomatch: 4.0.7
