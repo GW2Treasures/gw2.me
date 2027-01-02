@@ -38,7 +38,7 @@
     "webpack-cli": "8.0.0"
   },
   "dependencies": {
-    "@fontsource/bitter": "5.3.1",
+    "@fontsource/bitter": "6.0.3",
     "@gw2me/client": "workspace:*",
     "@gw2treasures/icons": "0.1.4",
     "@gw2treasures/ui": "0.5.2",
