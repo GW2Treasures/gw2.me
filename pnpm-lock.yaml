@@ -188,8 +188,8 @@ importers:
   .:
     devDependencies:
       eslint-formatter-gha:
-        specifier: 2.0.1
-        version: 2.0.1
+        specifier: 2.0.2
+        version: 2.0.2
       turbo:
         specifier: 2.11.19
         version: 2.11.19
@@ -2824,8 +2824,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-formatter-gha@2.0.1:
-    resolution: {integrity: sha512-HbiPXXjIley/JRcQ9zRZ4HJhhU8ZIf0wVLbfyQKm/7HIcbvOsA2xwl/Lblyd8fhYalUWxKcodJOwsOwxw7O0Cw==}
+  eslint-formatter-gha@2.0.2:
+    resolution: {integrity: sha512-u8lnfHF0GE14VqK1wHvH3JkDljTeBT0LHAGc9pnIOwuJzr3o/5GLA8URWZrDjjI0eiJ6kcuFcqnHSMMVHQBL1g==}
 
   eslint-formatter-json@9.0.1:
     resolution: {integrity: sha512-EQ/X+bPjiOUDo4frNbkY+5R6emaHTL7t2jHsJw5s8p8w1BTJ6ao6S7g/PaRyx/CqqaYcjJkWAPHH/onNyFlJBQ==}
@@ -7394,7 +7394,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-formatter-gha@2.0.1:
+  eslint-formatter-gha@2.0.2:
     dependencies:
       eslint-formatter-json: 9.0.1
       eslint-formatter-stylish: 9.0.1
